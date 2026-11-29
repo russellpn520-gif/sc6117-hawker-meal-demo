@@ -56,11 +56,20 @@ export default function ({parentElement, data, setTriggerValue}) {
     schemeObserver.observe(app, {attributes: true, attributeFilter: ["class", "style"]});
   }
   const header = document.querySelector(".stAppHeader");
+  const dock = nav.closest(".st-key-phone_dock");
+  const syncFog = () => {
+    if (!main || !dock) return;
+    const stickyTop = main.getBoundingClientRect().top + parseFloat(getComputedStyle(dock).top);
+    const stuck = main.scrollTop > 0 && dock.getBoundingClientRect().top <= stickyTop + 1;
+    if (dock.dataset.stuck !== String(stuck)) dock.dataset.stuck = String(stuck);
+  };
+  main?.addEventListener("scroll", syncFog, {passive: true, signal: events.signal});
   const syncHeader = () => {
     if (main && header) {
       const overlap = Math.max(0, header.getBoundingClientRect().bottom - main.getBoundingClientRect().top);
       main.style.setProperty("--meal-header-overlap", overlap + "px");
     }
+    syncFog();
   };
   const headerSize = new ResizeObserver(syncHeader);
   if (header) headerSize.observe(header);

@@ -78,7 +78,7 @@ def capture_meal(db_path, public_demo):
     device = st.session_state.get("diary_token", "session" if public_demo else "local")
     modes = {"photo": tr("餐盘", "Meal"), "label": tr("营养标签", "Food label")}
     mode = st.segmented_control(tr("拍什么？", "What are you photographing?"), list(modes),
-                                format_func=modes.__getitem__, default="photo", key="capture_mode",
+                                format_func=modes.__getitem__, default="photo", required=True, key="capture_mode",
                                 label_visibility="collapsed") or "photo"
     result = photo_picker(key="capture_meal", data={"device": device, "mode": mode, "ack": st.session_state.get("capture_ack"),
                                                   "lang": st.session_state.get("ui_lang", "zh")},

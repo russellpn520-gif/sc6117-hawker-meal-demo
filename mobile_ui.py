@@ -156,6 +156,36 @@ def apply_mobile_style():
         outline: 3px solid var(--meal-focus);
         outline-offset: 2px;
       }
+      /* The language and camera switches use one moving surface for both choices. */
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"] {
+        position:relative;isolation:isolate;display:inline-grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        width:max-content;max-width:100%;gap:0;padding:3px;
+      }
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]::before {
+        content:"";position:absolute;inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / 2);
+        border-radius:999px;background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.08);
+        transform:translateX(calc(var(--preview-slot,var(--selected-slot,0)) * 100%));pointer-events:none;
+      }
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :nth-child(2)[aria-checked="true"]) {
+        --selected-slot:1;
+      }
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"] > button[role="radio"] {
+        position:relative;z-index:1;width:100%;min-width:0;min-height:44px;margin:0;
+        /* React Aria also styles first/last, pressed and hovered edges. The moving lens owns the whole surface. */
+        border:0 !important;background:transparent !important;box-shadow:none !important;border-radius:999px;
+      }
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radio"]:focus-visible {
+        outline:2px solid var(--meal-focus);outline-offset:-3px;
+      }
+      @media (hover:hover) and (pointer:fine) {
+        .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :first-child:hover) {--preview-slot:0;}
+        .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :nth-child(2):hover) {--preview-slot:1;}
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]::before {
+          transition:transform 200ms cubic-bezier(.2,.8,.2,1);
+        }
+      }
       :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"],
           [data-testid="stExpander"] > details) {
         background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1.15rem;
@@ -207,9 +237,6 @@ def apply_mobile_style():
       }
       .st-key-focus_actions > div {min-width:0;}
       .st-key-leave_practice button {color:var(--dock-ink);}
-      .st-key-capture_mode [role="radiogroup"] button[role="radio"]:not([aria-checked="true"]) {
-        background:transparent;border-color:transparent;color:var(--dock-ink);
-      }
       .st-key-move_choices button {border-radius:1.5rem;min-height:44px;}
       .st-key-training_sources button {font-size:.86rem;text-decoration:underline;text-underline-offset:.22em;}
       .st-key-day_strip :is([data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"]) {

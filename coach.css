@@ -93,14 +93,14 @@
     align-self:center; width:100%; max-width:33rem;
 }
 .st-key-phone_dock::before {
-    content:"";position:absolute;z-index:-1;inset:-.85rem -.6rem -.45rem;pointer-events:none;
-    background:linear-gradient(180deg,light-dark(rgba(243,245,249,.88),rgba(21,28,38,.88)) 0%,
-        light-dark(rgba(243,245,249,.52),rgba(21,28,38,.52)) 72%,transparent 100%);
-    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
-    mask-image:linear-gradient(90deg,transparent,#000 .65rem,#000 calc(100% - .65rem),transparent),
-        linear-gradient(transparent,#000 .45rem,#000 70%,transparent);
-    mask-composite:intersect;
+    content:"";position:absolute;z-index:-1;inset:-.9rem -.9rem -.7rem;pointer-events:none;
+    opacity:0;
+    background:linear-gradient(180deg,light-dark(rgba(243,245,249,.88),rgba(21,28,38,.88)),
+        light-dark(rgba(243,245,249,.52),rgba(21,28,38,.52)) 72%,transparent);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    mask-image:radial-gradient(ellipse farthest-side at 50% 43%,#000 58%,transparent);
 }
+.st-key-phone_dock[data-stuck="true"]::before {opacity:1;}
 .stMainBlockContainer > [data-testid="stVerticalBlock"]:has(.st-key-phone_dock) {overflow:visible;}
 .stMain {scroll-padding-top:calc(var(--meal-header-overlap, 0px) + 4rem);}
 .meal-nav-row {
@@ -131,12 +131,20 @@
 .dock-lens {
     position:absolute; pointer-events:none; left:3px; top:3px; bottom:3px;
     width:calc((100% - 6px)/3); box-sizing:border-box; border-radius:999px;
-    transform:translateX(calc(var(--slot,0) * 100%));
+    transform:translateX(calc(var(--hover-slot,var(--slot,0)) * 100%));
     background:linear-gradient(180deg,light-dark(rgba(255,255,255,.96),#4D5B70),light-dark(rgba(255,255,255,.78),#344153));
     border:1px solid var(--glass-glint); box-shadow:0 2px 8px rgba(15,23,42,.08);
 }
+@media (hover:hover) and (pointer:fine) {
+    .meal-dock:not(.is-dragging):has([data-page="photo"]:hover) {--hover-slot:0;}
+    .meal-dock:not(.is-dragging):has([data-page="diary"]:hover) {--hover-slot:1;}
+    .meal-dock:not(.is-dragging):has([data-page="training"]:hover) {--hover-slot:2;}
+    .meal-coach-entry:hover {background:var(--meal-selected);box-shadow:inset 0 1px 1px var(--glass-glint),0 4px 12px rgba(15,23,42,.10);}
+}
 @media (prefers-reduced-motion:no-preference) {
-    .dock-lens {transition:transform 240ms cubic-bezier(.2,.8,.23,1.1);}
+    .st-key-phone_dock::before {transition:opacity 150ms ease-out;}
+    .meal-coach-entry {transition:background-color 160ms ease-out,box-shadow 160ms ease-out;}
+    .dock-lens {transition:transform 200ms cubic-bezier(.2,.8,.2,1);}
     .meal-dock.is-dragging .dock-lens {transition:none;scale:1 .96;}
 }
 @media (max-width:640px) {
