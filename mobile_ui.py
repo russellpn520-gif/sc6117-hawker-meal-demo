@@ -100,11 +100,18 @@ def apply_mobile_style():
       [class*="st-key-review_row_"] [data-testid="stPopoverButton"] {min-height:44px;white-space:nowrap;border-radius:.75rem;}
       [class*="st-key-meal_history_"] summary p {font-size:.84rem;line-height:1.5;color:var(--dock-ink);}
       [class*="st-key-meal_history_"] summary strong {font-size:1rem;font-weight:600;color:var(--meal-ink);}
-      .st-key-receipt_summary {flex-wrap:nowrap;gap:.65rem;}
+      .st-key-receipt_summary {
+        display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:.65rem;
+        padding:.58rem .72rem;border:1px solid var(--meal-edge);border-radius:.95rem;
+        background:light-dark(rgba(255,255,255,.52),rgba(33,43,58,.64));
+        -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+      }
+      .st-key-receipt_summary:has(.stImage) {grid-template-columns:54px minmax(0,1fr);}
       .st-key-receipt_summary img {height:54px;object-fit:cover;border-radius:.65rem;}
-      .st-key-receipt_summary .stImage {width:54px;}
-      .st-key-receipt_copy {flex:1 1 0;min-width:0;gap:0;}
-      .st-key-receipt_copy [data-testid="stText"] {font:400 .9rem/1.42 var(--meal-font);}
+      .st-key-receipt_copy {display:grid;grid-auto-rows:max-content;min-width:0;gap:.2rem;line-height:1.4;}
+      .st-key-receipt_copy [data-testid="stMarkdownContainer"] {margin-block:0;}
+      .st-key-receipt_copy p {margin:0;line-height:inherit;}
+      .st-key-receipt_copy [data-testid="stText"] {font:400 .94rem/1.4 var(--meal-font);overflow-wrap:anywhere;}
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):not(:disabled) {
         background:var(--meal-cta); border:1px solid transparent; border-radius:1rem; color:white; box-shadow:var(--cta-shadow);
       }
@@ -195,6 +202,10 @@ def apply_mobile_style():
       .st-key-session_meta button {min-height:44px;background:transparent;border-color:transparent;color:var(--dock-ink);}
       .st-key-session_meta button p {font-size:.875rem;}
       .st-key-training_focus {gap:.4rem;}
+      .st-key-focus_actions {
+        display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;
+      }
+      .st-key-focus_actions > div {min-width:0;}
       .st-key-leave_practice button {color:var(--dock-ink);}
       .st-key-capture_mode [role="radiogroup"] button[role="radio"]:not([aria-checked="true"]) {
         background:transparent;border-color:transparent;color:var(--dock-ink);
@@ -253,20 +264,23 @@ def apply_mobile_style():
       }
       .energy-source {font-size:.75rem;line-height:1.4;color:var(--dock-ink);}
       .energy-source span {white-space:nowrap;}
-      .energy-ledger > div {min-width:0;padding:.44rem clamp(.25rem,1vw,.65rem);}
+      .energy-ledger > div {
+        display:grid;grid-row:span 3;grid-template-rows:subgrid;min-width:0;
+        padding:.44rem clamp(.25rem,1vw,.65rem);
+      }
       .energy-ledger > div + div {border-inline-start:1px solid light-dark(rgba(15,23,42,.09),rgba(220,234,255,.14));}
       .energy-ledger dt,.energy-ledger small {display:block;font-size:.76rem;line-height:1.3;color:var(--dock-ink);}
-      .energy-ledger dd {margin:0;font-variant-numeric:tabular-nums;}
-      .energy-ledger strong {display:block;font-size:1.24rem;line-height:1.35;}
-      .energy-ledger .range {display:flex;flex-wrap:wrap;align-items:center;column-gap:.15em;font-size:.84rem;min-height:1.68rem;}
+      .energy-ledger dd {
+        display:grid;grid-row:span 2;grid-template-rows:subgrid;
+        margin:0;font-variant-numeric:tabular-nums;
+      }
+      .energy-ledger strong {font-size:1.125rem;font-weight:650;line-height:1.35;color:var(--meal-ink);}
       .energy-ledger .range span {white-space:nowrap;}
-      .energy-ledger strong {color:var(--meal-ink);}
       @media (max-width: 640px) {
         .stMainBlockContainer {padding:4.2rem 1rem max(3.5rem, env(safe-area-inset-bottom,0px));}
         .streamlit-embedded .stAppHeader:empty {display:none;}
         .streamlit-embedded:has(.stAppHeader:empty) .stMainBlockContainer {padding-top:.65rem;}
         .stMainBlockContainer > [data-testid="stVerticalBlock"], .st-key-home_after {gap:.55rem;}
-        .st-key-home_after [data-testid="stText"] {font-size:.94rem;line-height:1.4;padding-block-start:.18rem;}
         .st-key-home_after [data-testid="stMarkdownContainer"] p {margin-block:0;}
         .st-key-day_strip {padding:.55rem .72rem .6rem;gap:.25rem;}
         .meal-meters {gap:.48rem;margin-block:.1rem;}
@@ -430,7 +444,7 @@ def saved_receipt(record, *, just_saved, number=None, db_path=None):
     adjustment = _adjusted_portion(record["input"]) if just_saved else None
     if adjustment:
         protein = totals["protein_g"]
-        st.caption(tr(f"{adjustment} · 蛋白质 {protein:.1f}\u00a0g 蛋白质。",
+        st.caption(tr(f"{adjustment} · 蛋白质 {protein:.1f}\u00a0g。",
                       f"{adjustment} · {protein:.1f}\u00a0g protein."))
     if status == "partial" and (missing := record["input"].get("unmatched_foods")):
         st.caption(tr("未计入：", "Not counted: ") + tr("、".join(missing), ", ".join(record["input"].get("unmatched_foods_en") or missing)))

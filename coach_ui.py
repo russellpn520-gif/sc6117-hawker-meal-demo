@@ -108,8 +108,6 @@ def _show_reply(state, today, db_path):
     followups = []
     if turn["quick"] == "today" or ("ReadDiary" in tools_used and turn["quick"] != "week"):
         followups.append("week")
-    if (turn["quick"] == "training" or "ReadWorkout" in tools_used) and not st.session_state.get("practice_mode"):
-        followups.append("move")
     if isinstance(reply.get("meal_context"), dict) and turn["quick"] != "shopping":
         followups.append("shopping")
     for action in followups:
@@ -217,9 +215,8 @@ def _panel(today, db_path, public_demo):
         answer = st.container()
         practice = st.session_state.get("practice_mode", False)
         with st.container(key="mituan_actions", horizontal=True, gap="xsmall"):
-            actions = ("today", "training", "dinner", "move") if practice else ("today", "training", "dinner")
-            for action in actions:
-                if st.button(tr(*_ACTIONS[action]), key=f"mituan_quick_{action}"):
+            for action in ("today", "training", "dinner", "move"):
+                if st.button(tr(*_ACTIONS[action]), key=f"mituan_quick_{action}", width="stretch"):
                     _ask(state, "", today, db_path, quick=action)
         if not practice:
             with st.form("mituan_ask", clear_on_submit=True, border=False):

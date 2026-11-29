@@ -19,12 +19,15 @@ def practice_path(diary_path, today):
 
 def start_practice(diary_path, today, *, restart=False):
     path = practice_path(diary_path, today)
-    first_visit = get_profile(db_path=path) is None
+    sample = get_profile(db_path=path)
+    first_visit = sample is None
     if first_visit:
         # Fictional values live only in the practice database. The regular
         # planner schedules today and leaves tomorrow available for a move.
         save_profile(Profile(age=24, sex="male", height_cm=168, weight_kg=64, activity="occasional", goal="recomp", start=today),
                      db_path=path)
+    elif restart and sample.sex is None:
+        save_profile(sample.model_copy(update={"sex": "male"}), db_path=path)
     if first_visit or restart:
         if prefs := get_preferences(diary_path):
             save_preferences(path, prefs)

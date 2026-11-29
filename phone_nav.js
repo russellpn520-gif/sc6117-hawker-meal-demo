@@ -46,6 +46,15 @@ export default function ({parentElement, data, setTriggerValue}) {
       main.addEventListener(name, cancelRestore, {once: true, passive: true, signal: events.signal});
     }
   }
+  // Streamlit mounts dialogs outside .stApp. Match the app’s selected scheme,
+  // including a user override that differs from the device preference.
+  const app = main?.closest(".stApp");
+  const syncScheme = () => document.documentElement.style.setProperty("--meal-dialog-scheme", getComputedStyle(app).colorScheme);
+  const schemeObserver = new MutationObserver(syncScheme);
+  if (app) {
+    syncScheme();
+    schemeObserver.observe(app, {attributes: true, attributeFilter: ["class", "style"]});
+  }
   const header = document.querySelector(".stAppHeader");
   const syncHeader = () => {
     if (main && header) {
@@ -154,6 +163,7 @@ export default function ({parentElement, data, setTriggerValue}) {
   const release = () => {
     events.abort();
     headerSize.disconnect();
+    schemeObserver.disconnect();
     if (nav.releaseNavigation === release) delete nav.releaseNavigation;
   };
   nav.releaseNavigation = release;

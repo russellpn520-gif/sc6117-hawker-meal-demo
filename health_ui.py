@@ -76,7 +76,8 @@ def _ledger_cell(label, low, high, *, signed=False):
     if low == high:
         numbers = f"<strong>{value(low)}</strong>"
     else:
-        numbers = f'<strong class="range"><span>{value(low)}</span>–<span>{value(high)}</span></strong>'
+        separator = "~" if signed else "–"
+        numbers = f'<strong class="range"><span>{value(low)}</span> {separator}\u00a0<span>{value(high)}</span></strong>'
     tone = ""
     if signed:
         tone = "surplus" if low > 0 else "deficit" if high < 0 else ""

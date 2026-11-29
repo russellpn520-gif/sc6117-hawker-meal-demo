@@ -421,10 +421,10 @@ def _focus_card(profile, today, day, days, logs, diary, db_path, eaten, incomple
             return
         options = _move_options(profile, day, today, days, logs)
         action = st.session_state.get("training_action")
-        with st.container(horizontal=True, gap="small"):
+        with st.container(horizontal=True, gap="small", key="focus_actions"):
             if day <= today and day in days:
                 label = tr("修改打卡", "Edit workout log") if existing else tr("记录训练", "Log workout")
-                st.button(label, key="open_workout_log", type="primary", on_click=st.session_state.update,
+                st.button(label, key="open_workout_log", type="primary", width="stretch", on_click=st.session_state.update,
                           args=({"training_action": None if action == "log" else "log"},))
             if options:
                 if day not in days:
@@ -433,7 +433,7 @@ def _focus_card(profile, today, day, days, logs, diary, db_path, eaten, incomple
                     move = tr("换一天练", "Change day")
                 else:
                     move = tr("换到其他休息日", "Move to a rest day")
-                st.button(move, key="open_move_days", on_click=st.session_state.update,
+                st.button(move, key="open_move_days", width="stretch", on_click=st.session_state.update,
                           args=({"training_action": None if action == "move" else "move"},))
         if action == "log" and day <= today and day in days:
             _training_log_ui(profile, day, today, session, existing, db_path)

@@ -38,6 +38,12 @@
 .st-key-mituan_question input::placeholder {color:var(--dock-ink);opacity:1;}
 .st-key-mituan_question + div button {min-height:44px;}
 .st-key-mituan_panel {overflow-wrap:break-word;}
+[role="dialog"]:has(.st-key-mituan_panel) {
+    color-scheme:var(--meal-dialog-scheme, light dark);
+    background:light-dark(rgba(255,255,255,.86),rgba(30,39,53,.90));
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    border-top:1px solid var(--glass-glint);
+}
 [role="dialog"]:has(.st-key-mituan_panel) button[aria-label="Close"] {
     width:44px; height:44px; top:.55rem; inset-inline-end:.65rem;
     display:grid; place-items:center;
@@ -85,6 +91,15 @@
 .st-key-phone_dock {
     position:sticky; top:calc(var(--meal-header-overlap, 0px) + .45rem); z-index:90;
     align-self:center; width:100%; max-width:33rem;
+}
+.st-key-phone_dock::before {
+    content:"";position:absolute;z-index:-1;inset:-.85rem -.6rem -.45rem;pointer-events:none;
+    background:linear-gradient(180deg,light-dark(rgba(243,245,249,.88),rgba(21,28,38,.88)) 0%,
+        light-dark(rgba(243,245,249,.52),rgba(21,28,38,.52)) 72%,transparent 100%);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    mask-image:linear-gradient(90deg,transparent,#000 .65rem,#000 calc(100% - .65rem),transparent),
+        linear-gradient(transparent,#000 .45rem,#000 70%,transparent);
+    mask-composite:intersect;
 }
 .stMainBlockContainer > [data-testid="stVerticalBlock"]:has(.st-key-phone_dock) {overflow:visible;}
 .stMain {scroll-padding-top:calc(var(--meal-header-overlap, 0px) + 4rem);}
@@ -140,7 +155,8 @@
         border-radius: 20px 20px 0 0;
         overscroll-behavior-y: contain;
     }
-    .st-key-mituan_actions {gap: .4rem;}
+    .st-key-mituan_actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem;}
+    .st-key-mituan_actions > div {min-width:0;}
     .st-key-mituan_actions .stButton button {padding-inline: .6rem;}
 }
 @keyframes mituan-nod {0%,100% {transform:rotate(0);} 35% {transform:rotate(-9deg) translateY(-1px);} 70% {transform:rotate(5deg);}}

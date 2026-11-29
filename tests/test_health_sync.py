@@ -156,8 +156,25 @@ st.session_state.output = plan.output_kcal
     low, high = app.session_state.output
     bounds = ledger[2].find("dd/strong")
     if sex is None:
+        assert "".join(bounds.itertext()).split() == [f"{intake-high:+,}", "~", f"{intake-low:+,}"]
         assert [value.text for value in bounds] == [f"{intake-high:+,}", f"{intake-low:+,}"]
     else:
         assert bounds.text == f"{intake-low:+,}"
     assert ledger[2].get("class") == expected_class
     assert "8,600 steps" in app.get("html")[1].proto.body
+
+
+@pytest.mark.parametrize("sex", [None, "female"])
+def test_only_restarting_practice_fills_an_unset_sample_sex(tmp_path, sex):
+    db = tmp_path / "phone.db"
+    personal = person(sex=None, nickname="My diary")
+    save_profile(personal, db_path=db)
+    sample, draft_id = start_practice(db, DAY)
+    old = person(sex=sex, nickname="Practice", goal="gain")
+    save_profile(old, db_path=sample)
+
+    assert start_practice(db, DAY) == (sample, None)
+    assert get_profile(db_path=sample) == old
+    assert start_practice(db, DAY, restart=True) == (sample, draft_id)
+    assert get_profile(db_path=sample) == old.model_copy(update={"sex": sex or "male"})
+    assert get_profile(db_path=db) == personal
