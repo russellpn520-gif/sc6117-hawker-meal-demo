@@ -32,12 +32,19 @@ def _choose_language():
     if lang not in LANGUAGES:
         return
     st.session_state.ui_lang = lang
+    st.session_state.chosen_language = lang
     st.query_params["lang"] = lang
 
 
 def language_switch():
     requested = st.query_params.get("lang")
     explicit = requested if requested in LANGUAGES else None
+    # Community Cloud can briefly replay the iframe's launch URL after a click.
+    # A choice made in this session takes precedence over that stale parameter.
+    choice = st.session_state.get("chosen_language")
+    if choice in LANGUAGES and explicit != choice:
+        explicit = choice
+        st.query_params["lang"] = choice
     saved = _preference(key="language_cache", data={"selected": explicit}, default={"language": None},
                         on_language_change=lambda: None).language
     lang = explicit or (saved if saved in LANGUAGES else st.session_state.get("ui_lang", "zh"))

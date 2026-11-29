@@ -45,6 +45,18 @@ if result:
         self.assertEqual(draft["id"], "lang-test")
         self.assertEqual([(item["food_id"], item["confirmed_g"]) for item in items], [("white-rice", 90)])
 
+    def test_language_choice_survives_a_replayed_cloud_launch_url(self):
+        app = AppTest.from_string(self.SOURCE, default_timeout=20)
+        app.query_params.update(lang="zh", group="demo")
+        app.run()
+        picker = next(w for w in app.get("button_group") if w.key == "ui_language_control")
+        picker.set_value("en").run()
+        app.query_params["lang"] = "zh"
+        app.run()
+        self.assertEqual(app.title[0].value, "Meal Diary")
+        self.assertEqual(app.query_params["lang"], "en")
+        self.assertEqual(app.query_params["group"], "demo")
+
     def test_public_app_landing_text_log_diary_and_language_switch(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "private-test.sqlite3"
