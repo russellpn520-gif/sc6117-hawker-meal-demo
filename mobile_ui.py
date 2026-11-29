@@ -39,6 +39,13 @@ def apply_mobile_style():
           radial-gradient(ellipse at 4% 98%,light-dark(rgba(226,212,255,.36),rgba(99,78,140,.22)),transparent 52%);
         background-attachment:fixed;
       }
+      @media (min-width:641px), (hover:hover) and (pointer:fine) {
+        /* Keep the page centered when opening a panel introduces a classic scrollbar. */
+        .stMain {scrollbar-gutter:stable both-edges;}
+        @supports not (scrollbar-gutter:stable both-edges) {
+          .stMain {overflow-y:scroll;}
+        }
+      }
       .stMainBlockContainer {
         max-width:46rem; padding-bottom:max(3.5rem,env(safe-area-inset-bottom,0px));
       }
