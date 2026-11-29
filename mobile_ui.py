@@ -26,8 +26,9 @@ def apply_mobile_style():
         --meal-soft: light-dark(rgba(255,255,255,.68), rgba(50,62,79,.86));
         --meal-selected: light-dark(#FFFFFF, #445267);
         --meal-focus: light-dark(#A34722, #FFB391);
-        --meal-cta: linear-gradient(180deg,#F07B47 0%,#DF6530 100%);
-        --cta-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 6px 16px rgba(223,101,48,.25);
+        --meal-font: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+        --meal-cta: linear-gradient(180deg,#C44F21,#B44A21);
+        --cta-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 3px 9px rgba(150,67,29,.16);
       }
       .stApp {
         background-color:light-dark(#F3F5F9,#151C26);
@@ -41,8 +42,11 @@ def apply_mobile_style():
       .stMainBlockContainer {
         max-width:46rem; padding-bottom:max(3.5rem,env(safe-area-inset-bottom,0px));
       }
+      :is(.stMain,[role="dialog"]) :is(h1,h2,h3,h4,p,button,label,input,textarea,summary,[data-testid="stText"]) {
+        font-family:var(--meal-font);
+      }
       .stMain h1, .stMain h2, .stMain h3 {
-        font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+        font-family:var(--meal-font);font-weight:650;
         letter-spacing: -.025em;
         line-height: 1.3;
       }
@@ -84,16 +88,28 @@ def apply_mobile_style():
       .st-key-review_actions p {margin: 0;}
       .st-key-review_actions button {min-height: 44px; padding-inline: .6rem;}
       .st-key-review_summary {gap: .15rem;}
-      [class*="st-key-review_row_"] {flex-wrap: nowrap; border-bottom: 1px solid rgba(119,148,127,.22);}
-      [class*="st-key-review_row_"] .stElementContainer:has(.stMarkdown) {flex: 1 1 0; min-width: 0;}
-      [class*="st-key-review_row_"] .stMarkdown p {margin: 0; line-height: 1.4; overflow-wrap: anywhere;}
-      [class*="st-key-review_row_"] .stButton button {width: 44px; min-height: 44px; padding: 0;
-        border: 0; color: inherit; background: transparent; font-size: 1.2rem;}
+      [class*="st-key-review_row_"] {
+        display:grid !important;grid-template-columns:minmax(0,1fr) max-content 44px;gap:.4rem;align-items:center;
+        border-bottom:1px solid light-dark(#DDE0E4,#435164);padding:.12rem 0;
+      }
+      [class*="st-key-review_row_"] > div {min-width:0;max-width:100%;}
+      [class*="st-key-review_row_"] [data-testid="stVerticalBlock"] {gap:0;}
+      [class*="st-key-review_row_"] [data-testid="stText"] {font:550 1rem/1.35 var(--meal-font);white-space:normal;}
+      [class*="st-key-review_row_"] :is(p,[data-testid="stCaptionContainer"]) {margin:0;}
+      [class*="st-key-review_row_"] .stButton button {height:44px;width:44px;color:var(--dock-ink);background:transparent;border:0;}
+      [class*="st-key-review_row_"] [data-testid="stPopoverButton"] {min-height:44px;white-space:nowrap;border-radius:.75rem;}
+      [class*="st-key-meal_history_"] summary p {font-size:.84rem;line-height:1.5;color:var(--dock-ink);}
+      [class*="st-key-meal_history_"] summary strong {font-size:1rem;font-weight:600;color:var(--meal-ink);}
+      .st-key-receipt_summary {flex-wrap:nowrap;gap:.65rem;}
+      .st-key-receipt_summary img {height:54px;object-fit:cover;border-radius:.65rem;}
+      .st-key-receipt_summary .stImage {width:54px;}
+      .st-key-receipt_copy {flex:1 1 0;min-width:0;gap:0;}
+      .st-key-receipt_copy [data-testid="stText"] {font:400 .9rem/1.42 var(--meal-font);}
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):not(:disabled) {
         background:var(--meal-cta); border:1px solid transparent; border-radius:1rem; color:white; box-shadow:var(--cta-shadow);
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]) p {
-        font-size:1.18rem; font-weight:700;
+        font-size:1rem; font-weight:650;line-height:1.35;
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):hover:not(:disabled) {
         filter:brightness(.96);
@@ -137,7 +153,7 @@ def apply_mobile_style():
           [data-testid="stExpander"] > details) {
         background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1.15rem;
         -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
-        box-shadow:inset 0 1px 1px var(--glass-glint),0 8px 24px rgba(15,23,42,.06);
+        box-shadow:inset 0 1px 0 var(--glass-glint),0 3px 12px rgba(15,23,42,.045);
       }
       :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {padding:.85rem;}
       @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
@@ -172,7 +188,17 @@ def apply_mobile_style():
       .focus-badge {padding:.25rem .55rem;border-radius:.6rem;font-size:.83rem;font-weight:600;
         background:color-mix(in srgb,var(--day-tone) 15%,var(--meal-card));color:color-mix(in srgb,var(--day-tone) 62%,var(--meal-ink));}
       .focus-exercises {list-style:none;margin:0;padding:0 !important;}
-      .focus-exercises li {padding:.48rem .25rem;border-top:1px solid var(--meal-edge);font-size:.94rem;line-height:1.4;}
+      .focus-exercises li {display:flex;justify-content:space-between;align-items:baseline;gap:.55rem;
+        padding:.42rem 0;border-top:1px solid light-dark(rgba(28,44,62,.09),rgba(235,242,247,.16));font-size:1rem;line-height:1.45;}
+      .focus-exercises li span + span {text-align:end;color:var(--dock-ink);font-size:.88rem;font-variant-numeric:tabular-nums;}
+      .st-key-session_meta {gap:.55rem;}
+      .st-key-session_meta button {min-height:44px;background:transparent;border-color:transparent;color:var(--dock-ink);}
+      .st-key-session_meta button p {font-size:.875rem;}
+      .st-key-training_focus {gap:.4rem;}
+      .st-key-leave_practice button {color:var(--dock-ink);}
+      .st-key-capture_mode [role="radiogroup"] button[role="radio"]:not([aria-checked="true"]) {
+        background:transparent;border-color:transparent;color:var(--dock-ink);
+      }
       .st-key-move_choices button {border-radius:1.5rem;min-height:44px;}
       .st-key-training_sources button {font-size:.86rem;text-decoration:underline;text-underline-offset:.22em;}
       .st-key-day_strip :is([data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"]) {
@@ -234,8 +260,7 @@ def apply_mobile_style():
       .energy-ledger strong {display:block;font-size:1.24rem;line-height:1.35;}
       .energy-ledger .range {display:flex;flex-wrap:wrap;align-items:center;column-gap:.15em;font-size:.84rem;min-height:1.68rem;}
       .energy-ledger .range span {white-space:nowrap;}
-      .energy-ledger .surplus strong {color:light-dark(#AB5125,#FFB28B);}
-      .energy-ledger .deficit strong {color:light-dark(#19775C,#83DABB);}
+      .energy-ledger strong {color:var(--meal-ink);}
       @media (max-width: 640px) {
         .stMainBlockContainer {padding:4.2rem 1rem max(3.5rem, env(safe-area-inset-bottom,0px));}
         .streamlit-embedded .stAppHeader:empty {display:none;}
@@ -287,7 +312,7 @@ def _open_training():
     st.session_state.section = "训练安排"
 
 
-def _meter(label, value, unit, current, target, bounds, complete):
+def _meter(label, value, unit, current, target, bounds, complete, *, show_value=True):
     value_text = f"{value} {unit}"
     tone = "no-target"
     attrs = 'aria-hidden="true"'
@@ -300,9 +325,10 @@ def _meter(label, value, unit, current, target, bounds, complete):
             tone = "above-range"
         attrs = (f'role="progressbar" aria-label="{escape(label)}" aria-valuemin="0" aria-valuemax="100" '
                  f'aria-valuenow="{round(fill)}" aria-valuetext="{escape(value_text + ", " + target)}"')
+    reading = f'<span><strong>{escape(value)}</strong> <small>{unit}</small></span>' if show_value else ""
     reference = f' <small>{escape(target)}</small>' if target else ""
     return (f'<div><div class="meal-meter-line"><span class="meal-label">{escape(label)}</span>'
-            f'<span><strong>{escape(value)}</strong> <small>{unit}</small></span>{reference}</div>'
+            f'{reading}{reference}</div>'
             f'<div class="meal-track {tone}" {attrs}><span style="width:{fill:.2f}%"></span></div></div>')
 
 
@@ -316,10 +342,8 @@ def day_strip(today, plan, eaten, meal_count, partial_count=0, legacy_count=0, r
         protein_target = tr(f"目标 {plan.protein_g}\u00a0g", f"Target {plan.protein_g}\u00a0g")
         theme = tr(*THEMES[plan.theme if plan.training else "rest"])
         heading = tr(f"{today.month} 月 {today.day} 日 · {theme}", f"{today:%d %b} · {theme}")
-        if not meal_count:
-            heading += tr(" · 今日热量参考", " · Today's energy target")
     energy_meter = _meter(tr("热量", "Energy"), f"{kcal:.0f}", "kcal", kcal, kcal_target,
-                          plan.kcal if plan else None, not note)
+                          plan.kcal if plan else None, not note, show_value=not (health and plan and plan.output_kcal))
     macros = []
     for key, name in (("protein_g", tr("蛋白", "Protein")), ("carb_g", tr("碳水", "Carbs")), ("fat_g", tr("脂肪", "Fat"))):
         amount = eaten.get(key, 0)
@@ -344,8 +368,9 @@ def day_strip(today, plan, eaten, meal_count, partial_count=0, legacy_count=0, r
             else:
                 feedback = tr("今天吃得很扎实，下一餐照自己的胃口来。", "A hearty day. Let your appetite guide your next meal.")
             st.markdown(feedback)
-            target = meal_target(plan, eaten, records)
-            st.caption(tr(*daily_hint(plan, eaten, target.veg_gap, datetime.now(SG_TIME).hour)))
+            if not health:
+                target = meal_target(plan, eaten, records)
+                st.caption(tr(*daily_hint(plan, eaten, target.veg_gap, datetime.now(SG_TIME).hour)))
         if plan:
             with st.expander(tr("目标明细", "Target details")):
                 if health:
@@ -359,8 +384,6 @@ def day_strip(today, plan, eaten, meal_count, partial_count=0, legacy_count=0, r
                               "Macro estimates use the midpoint of your energy range, at 4/4/9 kcal per gram of carbs, protein and fat. Workout-day splits are planning estimates."))
                 st.markdown("[HPB · My Healthy Plate](https://www.healthhub.sg/well-being-and-lifestyle/food-diet-and-nutrition/plan-your-meals-with-my-healthy-plate) · [DRI · AMDR](https://www.nationalacademies.org/read/27957/chapter/5)")
                 st.button(tr("调整训练安排", "Adjust training"), on_click=_open_training, key="home_training")
-        else:
-            st.caption(tr("个人目标可按需设置。", "You can set personal targets whenever you like."))
 
 
 def _adjusted_portion(input_data):
@@ -388,7 +411,7 @@ def meal_time(record):
     return record["at"]
 
 
-def saved_receipt(record, *, just_saved, number=None):
+def saved_receipt(record, *, just_saved, number=None, db_path=None):
     status = coverage_status(record)
     if status == "complete":
         title = tr("这餐已记入日记", "Meal added to diary") if just_saved else tr("最近一餐", "Last meal")
@@ -396,19 +419,19 @@ def saved_receipt(record, *, just_saved, number=None):
         title = tr("这餐已记录的小计", "Logged meal subtotal")
     if number:
         title = tr(f"第 {number} 餐", f"Meal {number}") + " · " + title
-    st.markdown(f"**{title}**")
-    names = _meal_names(record.get("items", []))
+    photo = meal_thumbnail(record["id"], db_path=db_path) if record.get("has_thumbnail") else None
+    with st.container(horizontal=True, vertical_alignment="center", key="receipt_summary"):
+        if photo:
+            st.image(photo, width=54, alt=tr("这餐的照片", "Meal photo"))
+        with st.container(key="receipt_copy"):
+            st.markdown(f"**{title}**")
+            st.text(_meal_names(record.get("items", [])))
     totals = record["totals"]
-    values = tr(f"约 {totals['kcal']:.0f} kcal · 蛋白质 {totals['protein_g']:.1f}\u00a0g",
-                f"About {totals['kcal']:.0f} kcal · {totals['protein_g']:.1f}\u00a0g protein")
     adjustment = _adjusted_portion(record["input"]) if just_saved else None
     if adjustment:
-        values = tr(f"约 {totals['kcal']:.0f} kcal", f"About {totals['kcal']:.0f} kcal")
-    st.text(" · ".join(filter(None, (names, values))))
-    if adjustment:
         protein = totals["protein_g"]
-        st.caption(tr(f"{adjustment}，已按实吃份量记好。这餐记入了 {protein:.1f}\u00a0g 蛋白质。",
-                      f"{adjustment}. Logged as eaten, with {protein:.1f}\u00a0g of protein recorded for this meal."))
+        st.caption(tr(f"{adjustment} · 蛋白质 {protein:.1f}\u00a0g 蛋白质。",
+                      f"{adjustment} · {protein:.1f}\u00a0g protein."))
     if status == "partial" and (missing := record["input"].get("unmatched_foods")):
         st.caption(tr("未计入：", "Not counted: ") + tr("、".join(missing), ", ".join(record["input"].get("unmatched_foods_en") or missing)))
 
@@ -438,13 +461,11 @@ def diary_rhythm(today, *, db_path=None):
         classes = ("logged " if active else "") + ("is-today" if day == today else "")
         dots.append(f'<li class="{classes}" aria-label="{label}" title="{label}"><i aria-hidden="true"></i>{text}</li>')
     st.html(f'<ol class="meal-rhythm" aria-label="{title}">{"".join(dots)}</ol>')
-    st.caption(tr("记过餐或完成训练的日子会亮起。", "A green dot marks a meal or a completed workout."))
 
 
 def meal_history(records, day=None, *, db_path=None):
-    st.subheader(tr(f"{day:%m 月 %d 日}的记录", f"Diary · {day:%d %b}") if day else tr("今日记录", "Today's diary"))
     if not records:
-        st.caption(tr("确认吃下的份量后，这餐就会出现在这里。", "Confirm a meal to see your food and portions here."))
+        st.caption(tr("暂无餐食记录", "No meals logged"))
         return
     total = total_nutrients([record["totals"] for record in records])
     statuses = [coverage_status(record) for record in records]
@@ -458,7 +479,7 @@ def meal_history(records, day=None, *, db_path=None):
         if not items:
             continue
         number = len(ordered) - index
-        title = tr(f"第 {number} 餐", f"Meal {number}") + " · " + _meal_names(items)
+        title = _meal_names(items)
         original = record["input"]
         if status == "partial":
             title += tr("（部分记录）", " (partial)")
@@ -466,9 +487,16 @@ def meal_history(records, day=None, *, db_path=None):
             title += tr("（旧记录待核对）", " (older entry to review)")
         stamp = (datetime.fromisoformat(original["captured_at"]).astimezone(SG_TIME)
                  if original.get("captured_at") else record["at"])
-        details = st.expander(tr(f"{stamp:%H:%M}　{title}　·　约 {record['totals']['kcal']:.0f} kcal",
-                                 f"{stamp:%H:%M} · {title} · About {record['totals']['kcal']:.0f} kcal"),
-                              key=f"meal_history_{record['id']}", on_change="rerun")
+        meal_meta = tr(f"第 {number} 餐", f"Meal {number}") + f" · {stamp:%H:%M}"
+        kcal = tr(f"约 {record['totals']['kcal']:.0f} kcal", f"~{record['totals']['kcal']:.0f} kcal")
+        expanded_meals = st.session_state.setdefault("expanded_meals", set())
+        details = st.expander(f"**{title}**  \n{meal_meta} · {kcal}",
+                              key=f"meal_history_{record['id']}", on_change="rerun",
+                              expanded=record["id"] in expanded_meals)
+        if details.open:
+            expanded_meals.add(record["id"])
+        else:
+            expanded_meals.discard(record["id"])
         with details:
             if details.open and record.get("has_thumbnail") and (photo := meal_thumbnail(record["id"], db_path=db_path)):
                 st.image(photo, width=240, alt=tr("这餐的照片", "Photo of this meal"))

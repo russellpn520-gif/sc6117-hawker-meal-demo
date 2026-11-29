@@ -1,13 +1,51 @@
 export default function ({parentElement, data, setTriggerValue}) {
   const nav = parentElement.querySelector(".meal-dock");
+  const coach = parentElement.querySelector(".meal-coach-entry");
   const buttons = Array.from(nav.querySelectorAll("button"));
   const active = Math.max(0, buttons.findIndex(button => button.dataset.page === data.active));
+  // Streamlit can render fresh data into the same DOM without unmounting it.
+  // Replace gesture handlers, observers and any unfinished restore on every render.
+  nav.releaseNavigation?.();
   const events = new AbortController();
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const sizeSheet = () => document.documentElement.style.setProperty("--coach-visible-height", viewport.height + "px");
+    sizeSheet();
+    viewport.addEventListener("resize", sizeSheet, {signal: events.signal});
+  }
   const listen = (name, handler) => nav.addEventListener(name, handler, {signal: events.signal});
   const clamp = slot => Math.min(buttons.length - 1, Math.max(0, slot));
 
   // Cloud, embedded and standalone views reserve different amounts of header space.
   const main = nav.closest(".stMain");
+  // Only this browser tab owns these positions. Keep practice and personal views separate.
+  let history = main?.mealNavigation;
+  if (main && (!history || history.practice !== data.practice)) {
+    history = main.mealNavigation = {practice: data.practice, positions: {}, pending: null};
+  }
+  const destinationMarker = {diary: ".meal-rhythm", training: ".st-key-training_calendar, .st-key-body_measurements"};
+  if (main && history.pending === data.active) {
+    const deadline = performance.now() + 2500;
+    const restore = () => {
+      if (events.signal.aborted || history.pending !== data.active) return;
+      const marker = destinationMarker[data.active];
+      const rendered = !marker || main.querySelector(marker);
+      const idle = main.closest(".stApp")?.dataset.testScriptState === "notRunning";
+      const offset = history.positions[data.active] || 0;
+      const hasRoom = main.scrollHeight - main.clientHeight >= offset - 1;
+      if ((rendered && idle && hasRoom) || performance.now() >= deadline) {
+        main.scrollTop = offset;
+        history.pending = null;
+      } else {
+        requestAnimationFrame(restore);
+      }
+    };
+    requestAnimationFrame(restore);
+    const cancelRestore = () => { history.pending = null; };
+    for (const name of ["pointerdown", "wheel", "keydown"]) {
+      main.addEventListener(name, cancelRestore, {once: true, passive: true, signal: events.signal});
+    }
+  }
   const header = document.querySelector(".stAppHeader");
   const syncHeader = () => {
     if (main && header) {
@@ -25,17 +63,23 @@ export default function ({parentElement, data, setTriggerValue}) {
     button.querySelector(".dock-label").textContent = data.labels[i];
     if (i === active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
-    if (button.dataset.page === "coach") button.setAttribute("aria-haspopup", "dialog");
   });
+  coach.querySelector(".dock-label").textContent = data.labels[3];
+  coach.addEventListener("click", () => setTriggerValue("navigate", "coach"), {signal: events.signal});
+
   function paint(slot) {
     nav.style.setProperty("--slot", slot);
     buttons.forEach((button, i) => button.classList.toggle("is-lit", i === Math.round(slot)));
   }
   function select(i) {
     const page = buttons[i].dataset.page;
-    // The coach is a sheet over the current page. Keep its return destination selected.
-    paint(page === "coach" ? active : i);
-    if (page !== "coach") document.querySelector(".stMain")?.scrollTo({top: 0});
+    paint(i);
+    if (main) {
+      history.positions[data.active] = main.scrollTop;
+      // Photo opens the camera or current draft. The other tabs resume reading.
+      if (page === "photo" || page === data.active) history.positions[page] = 0;
+      history.pending = page;
+    }
     setTriggerValue("navigate", page);
   }
   paint(active);
@@ -107,5 +151,11 @@ export default function ({parentElement, data, setTriggerValue}) {
       (index + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) % buttons.length;
     buttons[next].focus();
   });
-  return () => { events.abort(); headerSize.disconnect(); };
+  const release = () => {
+    events.abort();
+    headerSize.disconnect();
+    if (nav.releaseNavigation === release) delete nav.releaseNavigation;
+  };
+  nav.releaseNavigation = release;
+  return release;
 }

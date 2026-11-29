@@ -77,14 +77,12 @@ def usual_meals_ui(db_path):
     options = usual_meals(foods, db_path)
     if not options:
         return
-    with st.expander(tr("再吃上次那餐", "Repeat a previous meal")):
-        st.caption(tr("沿用你上次核对过的菜名和上桌份量。这次吃了多少，饭后再确认。",
-                      "Start from the foods and served portions you last confirmed. Adjust this meal before logging."))
-        for i, grams in enumerate(options):
-            label = " · ".join(f"{food_name(foods[key])} {amount} g" for key, amount in grams.items())
-            if st.button(label, key=f"repeat-confirmed-{i}", width="stretch"):
-                draft = start_repeat(grams)
-                if create_pending(draft, db_path=db_path):
-                    st.session_state.active_draft = draft["id"]
-                    st.session_state.pop("receipt", None)
-                    st.rerun()
+    st.markdown("**" + tr("再吃一次", "Repeat a meal") + "**")
+    for i, grams in enumerate(options):
+        label = " · ".join(f"{food_name(foods[key])} {amount} g" for key, amount in grams.items())
+        if st.button(label, key=f"repeat-confirmed-{i}", width="stretch"):
+            draft = start_repeat(grams)
+            if create_pending(draft, db_path=db_path):
+                st.session_state.active_draft = draft["id"]
+                st.session_state.pop("receipt", None)
+                st.rerun()

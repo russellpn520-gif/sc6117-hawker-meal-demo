@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -72,3 +73,22 @@ if result:
                 nav = json.loads(navigation_widget(app).json)
                 self.assertEqual(nav["active"], "diary")
                 self.assertEqual(nav["labels"][1], "Diary")
+
+    def test_diary_selection_survives_opening_coach_and_returning_from_photo(self):
+        with tempfile.TemporaryDirectory() as folder, patch(
+            "app.cloud_diary", return_value=Path(folder) / "diary.sqlite3"
+        ):
+            app = AppTest.from_string("from app import main\nmain(public_demo=True)", default_timeout=20)
+            app.query_params["lang"] = "en"
+            app.run()
+            choose_page(app, "diary")
+            picker = app.date_input(key="view_diary_date")
+            previous = picker.value - timedelta(days=1)
+            picker.set_value(previous).run()
+            choose_page(app, "coach")
+            self.assertEqual(json.loads(navigation_widget(app).json)["active"], "diary")
+            choose_page(app, "photo")
+            choose_page(app, "diary")
+            self.assertFalse(app.exception)
+            self.assertEqual(app.date_input(key="view_diary_date").value, previous)
+            self.assertTrue(any(c.value == "No meals logged" for c in app.caption))

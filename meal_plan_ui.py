@@ -11,7 +11,7 @@ from nutrition_coach import (Preferences, add_home_draft, budget_cents, choose_b
                              get_preferences, plan_dinner, side_options)
 
 
-def target_control(state, today, db_path):
+def target_control(state, today, db_path, setting):
     rows, eaten, partial, plan = _today_values(get_profile(db_path=db_path), today, db_path)
     default = meal_target(plan, eaten, rows, partial)
     stamp = (today, tuple(r["id"] for r in rows), plan)
@@ -19,18 +19,29 @@ def target_control(state, today, db_path):
         state.update(meal_stamp=stamp, meal_choice=default.mode)
     labels = {"two": tr("还吃 2 顿", "Two meals"), "one": tr("就剩 1 顿", "One meal"),
               "snack": tr("补个加餐", "A snack")}
-    choice = st.pills(tr("今天大概还吃几顿？", "How many meals are left today?"), list(labels),
-                      default=state["meal_choice"], format_func=labels.__getitem__, required=True,
-                      key=f"meal_count_{today}_{len(rows)}_{default.mode}_{tr('zh', 'en')}")
-    state["meal_choice"] = choice
-    target = meal_target(plan, eaten, rows, partial, choice)
-    if target.amounts:
-        n = target.amounts
-        st.caption(tr(f"本顿参考约 {n['kcal']:.0f} kcal · 蛋白 {n['protein_g']:.0f}\u00a0g · 碳水 {n['carb_g']:.0f}\u00a0g · 脂肪 {n['fat_g']:.0f}\u00a0g",
-                      f"Meal guide · {n['kcal']:.0f} kcal · protein {n['protein_g']:.0f}\u00a0g · carbs {n['carb_g']:.0f}\u00a0g · fat {n['fat_g']:.0f}\u00a0g"))
-    elif partial:
-        st.caption(tr("今天有部分记录，先按饮食偏好选餐。", "Some entries are partial. Picks use your food preferences."))
-    return target
+    key = f"meal_count_{today}_{len(rows)}_{default.mode}_{tr('zh', 'en')}"
+    mode = st.session_state.get(key) or state["meal_choice"]
+    summary = [labels[mode]]
+    if mode != "snack":
+        summary.insert(0, tr("自己做", "Cook at home") if setting == "home" else tr("在外吃", "Eat out"))
+        if setting == "out":
+            from nearby_hawker import LANDMARKS, get_landmark
+            here = tr("我的位置", "Near me") if state.get("radar", {}).get("coords") else tr(*LANDMARKS[get_landmark(db_path)]["names"])
+            summary.insert(0, here)
+    controls = st.expander(" · ".join(summary), key="meal_filters")
+    with controls:
+        choice = st.pills(tr("今天大概还吃几顿？", "How many meals are left today?"), list(labels),
+                          default=state["meal_choice"], format_func=labels.__getitem__, required=True,
+                          key=key)
+        state["meal_choice"] = choice
+        target = meal_target(plan, eaten, rows, partial, choice)
+        if target.amounts:
+            n = target.amounts
+            st.caption(tr(f"本顿参考约 {n['kcal']:.0f} kcal · 蛋白 {n['protein_g']:.0f}\u00a0g · 碳水 {n['carb_g']:.0f}\u00a0g · 脂肪 {n['fat_g']:.0f}\u00a0g",
+                          f"Meal guide · {n['kcal']:.0f} kcal · protein {n['protein_g']:.0f}\u00a0g · carbs {n['carb_g']:.0f}\u00a0g · fat {n['fat_g']:.0f}\u00a0g"))
+        elif partial:
+            st.caption(tr("今天有部分记录，先按饮食偏好选餐。", "Some entries are partial. Picks use your food preferences."))
+    return target, controls
 
 
 def show_booster(side, main, key):

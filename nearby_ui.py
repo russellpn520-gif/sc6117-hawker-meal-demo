@@ -96,14 +96,14 @@ def _show_card(card, request_id, today, db_path):
                        f"About {totals['kcal']:.0f} kcal · {totals['protein_g']:.1f}\u00a0g protein")
         st.html(f'''<div class="hawker-card">
         <p class="hawker-place">{centre} · {_distance(card["distance_m"])}</p>
-        <h4>{dish}</h4><p class="hawker-reason">{reason}</p>
+        <h4>{dish}</h4>
         <blockquote aria-label="{tr("点单口令", "Order at the stall")}">“{order}”</blockquote>
-        <p class="hawker-nutrition">{nutrition}</p>
+        <p class="hawker-nutrition">{nutrition}</p><p class="hawker-reason">{reason}</p>
         <p class="hawker-note">{stall} · {note}</p></div>''')
         side_key = show_booster(card.get("booster"), totals, request_id)
         with st.container(key=f"hawker_actions_{card['id']}", horizontal=True, gap="xsmall"):
             st.link_button(tr("Google Maps 怎么走", "Google Maps directions"), card["maps_url"], width="stretch")
-            if st.button(tr("这顿就吃这个（加入草稿）", "Add to meal draft"), key=f"radar_add_{request_id}", type="primary", width="stretch"):
+            if st.button(tr("就吃这个", "Add to meal draft"), key=f"radar_add_{request_id}", type="primary", width="stretch"):
                 try:
                     return add_nearby_draft(db_path, card["id"], today, draft_id=request_id, side_key=side_key,
                                             evening=datetime.now(SG_TIME).hour >= 17)
@@ -125,17 +125,20 @@ def _show_card(card, request_id, today, db_path):
     return None
 
 
-def nearby_dinner(state, today, db_path, budget_sgd=None, target=None):
+def nearby_dinner(state, today, db_path, budget_sgd=None, target=None, controls=None):
     """Return the new pending meal id only when an order is chosen."""
     radar = state.setdefault("radar", {})
     with st.container(key="hawker_radar", gap="small"):
-        coords, origin = _location(radar, db_path)
-        location_bar = st.container(key="hawker_origin", horizontal=True, vertical_alignment="center", gap="small")
+        if controls is None:
+            controls = st.expander(tr("地点与饮食偏好", "Location and food preferences"))
+        with controls:
+            coords, origin = _location(radar, db_path)
+            st.caption(origin)
         prefs = get_preferences(db_path)
         preferences_label = tr("饮食偏好与预算", "Food preferences and budget")
         if not prefs or prefs.allergies is None:
             preferences_label = tr("饮食偏好 · 过敏信息未填写", "Food preferences · Allergies not provided.")
-        with st.expander(preferences_label):
+        with controls.expander(preferences_label):
             if nutrition_preferences(db_path, key="radar_food_preferences"):
                 radar["page"] = 0
                 st.rerun()
@@ -149,25 +152,17 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None):
                                    remaining_protein=remaining_protein, training=bool(plan and plan.training),
                                    page=radar.get("page", 0), target=target, budget_limit=min(limits, default=None),
                                    evening=datetime.now(SG_TIME).hour >= 17)
-        with location_bar:
-            st.caption(origin)
-            if options["total"] > 3:
-                def next_set():
-                    count = (options["total"] + 2) // 3
-                    radar["page"] = (radar.get("page", 0) + 1) % count
-
-                st.button(tr("换一批 ↻", "More picks ↻"), key="hawker_next", on_click=next_set)
         if limits:
             cap = min(limits) / 100
-            st.caption(tr(f"预算 S${cap:.2f}，点单时请看档口菜单。", f"Budget S${cap:.2f}. Check the price at the stall."))
+            controls.caption(tr(f"预算 S${cap:.2f}，点单时请看档口菜单。", f"Budget S${cap:.2f}. Check the price at the stall."))
         if prefs and prefs.allergies:
             allergens = tr("、", ", ").join(tr(*ALLERGENS[a]) for a in prefs.allergies)
             st.write(tr(f"已按你的过敏信息筛选。请向档主确认{allergens}及共用厨具。", f"Filtered for your allergies. Ask the stall about {allergens} and shared equipment."))
         if options["closed"]:
             closed = tr("、", ", ").join(tr(*pair) for pair in options["closed"])
-            st.caption(tr(f"今日清洗休业，已跳过：{closed}", f"Closed for cleaning today, skipped: {closed}"))
+            controls.caption(tr(f"今日清洗休业，已跳过：{closed}", f"Closed for cleaning today, skipped: {closed}"))
         if not options["schedule_covered"]:
-            st.caption(tr(f"该日期超出本地清洗表，出发前请查看 [NEA 官方安排]({NEA_URL})。",
+            controls.caption(tr(f"该日期超出本地清洗表，出发前请查看 [NEA 官方安排]({NEA_URL})。",
                           f"This date is outside the saved schedule. Check [NEA cleaning dates]({NEA_URL}) before heading out."))
         if not options["cards"]:
             radius = SEARCH_RADIUS_M / 1000
@@ -180,6 +175,12 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None):
             created = _show_card(card, keys[card["id"]], today, db_path)
             if created:
                 return created
+        if options["total"] > 3:
+            def next_set():
+                count = (options["total"] + 2) // 3
+                radar["page"] = (radar.get("page", 0) + 1) % count
+
+            st.button(tr("换一批 ↻", "More picks ↻"), key="hawker_next", on_click=next_set)
         with st.expander(tr("清洗安排与营业时间", "Cleaning dates and opening hours")):
             st.write(tr(f"清洗表更新于 {NEA_SNAPSHOT_DATE}。校园食堂另有校历，出发前可在 Google Maps 查看营业时间，点单时以档口菜单为准。",
                         f"Cleaning schedule as of {NEA_SNAPSHOT_DATE}. Campus canteens have their own calendar. Check Google Maps for hours and the stall menu for prices."))

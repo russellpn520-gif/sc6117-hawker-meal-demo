@@ -29,7 +29,7 @@ class HomeProgressTests(unittest.TestCase):
 
         with patch("app.cloud_diary", return_value=self.path):
             app = self.home()
-            self.assertTrue(any("Today's energy target" in m.value for m in app.markdown))
+            self.assertTrue(any("Target " in e.proto.body for e in app.get("html") if "meal-meters" in e.proto.body))
             draft = make_draft("text", "rice", {"white-rice": 100}, [])
             draft["status"] = "ready"
             create_pending(draft, db_path=self.path)

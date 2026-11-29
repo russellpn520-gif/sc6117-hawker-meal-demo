@@ -53,7 +53,7 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
         choose_page(app, "coach")
         with patch("photo_access.coach_api_key", return_value=""):
             app.text_input(key="mituan_question").input("Describe my workout")
-            next(b for b in app.button if b.label == "Send question").click().run()
+            next(b for b in app.button if b.label == "Send").click().run()
         self.assertEqual(app.session_state.mituan_state["pending"], "Describe my workout")
         with patch("photo_access.coach_api_key", return_value="mock-only"), patch(
             "coach.ask_coach", return_value={"text": "Training answer"}
@@ -72,7 +72,9 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
         choose_page(app, "coach")
         app.button(key="mituan_quick_dinner").click().run()
         self.assertFalse(any(b.key == "mituan_follow_shopping" for b in app.button))
-        self.assertFalse(any(b.label == "Save food preferences" for b in app.button))
+        filters = next(e for e in app.expander if e.key == "meal_filters")
+        self.assertIn("Eat out", filters.label)
+        self.assertTrue(any('class="hawker-card"' in item.proto.body for item in app.get("html")))
         mode = next(b for b in app.get("button_group") if "dinner_mode" in b.key)
         mode.set_value("out").run()
         orders = [item.proto.body for item in app.get("html") if 'class="hawker-card"' in item.proto.body]
@@ -90,7 +92,7 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
         with patch("photo_access.coach_api_key", return_value="mock-only"), patch("coach.ask_coach") as reader:
             reader.return_value = {"text": "Test budget dinner", "tool_names": ["PlanDinner"], "meal_context": sample_context}
             app.text_input(key="mituan_question").input("Dinner for three dollars?")
-            next(b for b in app.button if b.label == "Send question").click().run()
+            next(b for b in app.button if b.label == "Send").click().run()
             reader.return_value = {"text": "Test grocery list", "tool_names": ["PlanDinner"]}
             app.button(key="mituan_follow_shopping").click().run()
             self.assertEqual(reader.call_args.kwargs["meal_context"], sample_context)

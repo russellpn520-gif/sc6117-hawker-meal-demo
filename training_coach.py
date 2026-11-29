@@ -250,7 +250,7 @@ def training_context(profile, today, *, db_path=None, lang="zh"):
             "session_minutes": prefs.minutes, "recent_logs": [r for r in history if r["date"] <= today.isoformat()][-4:]}
 
 
-def session_lines(session, lang):
+def session_lines(session, lang, *, repeat_load_hint=True):
     en = lang == "en"
     if session["mode"] == "rest":
         return ["Recovery day. Your next strength session stays on the calendar." if en else "今天安排恢复，下一次力量训练见日程。"]
@@ -274,7 +274,7 @@ def session_lines(session, lang):
         lines.append("Warm-up · Bodyweight mini squat and easy arm circles" if en else "热身 · 徒手浅蹲和轻松绕肩")
     for ex in session["exercises"]:
         line = f"{ex['name']} · {ex['sets']} × {ex['reps']}"
-        if ex["id"] in WEIGHTED:
+        if ex["id"] in WEIGHTED and (repeat_load_hint or ex["kg"] is not None):
             line += (f" · {ex['kg']:g} kg" if ex["kg"] is not None else
                      " · choose a familiar light weight" if en else " · 选熟悉、轻松的重量")
         lines.append(line)

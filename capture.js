@@ -9,11 +9,16 @@ export default function ({data, parentElement, setStateValue}) {
   const details = panel.querySelector(".scale-hint");
   const hint = details.querySelector("input");
   details.hidden = data.mode === "label";
-  details.querySelector("summary").textContent = tr("补充份量线索（选填）", "Add a portion clue (optional)");
-  details.querySelector("label span").textContent = tr("拍照前填写", "Enter before taking the photo");
+  details.querySelector("summary").textContent = tr("份量备注", "Portion note");
+  details.querySelector("label span").textContent = tr("份量", "Portion");
   hint.placeholder = tr("例如：碗口约 15 cm，米饭半碗", "e.g. bowl is 15 cm across, half a bowl of rice");
   buttons[0].textContent = data.mode === "label" ? tr("拍营养标签", "Scan nutrition label") : tr("拍下这餐", "Take photo");
   buttons[1].textContent = tr("从相册选", "Choose photo");
+  const privacy = tr("照片将发送给 OpenAI 识别。", "Photos are sent to OpenAI for recognition.");
+  for (const button of buttons) {
+    button.title = privacy;
+    button.setAttribute("aria-description", privacy);
+  }
   function busy(value) { buttons.forEach(button => button.disabled = value); }
   function pending() {
     try { return JSON.parse(localStorage.getItem(storageKey)); }

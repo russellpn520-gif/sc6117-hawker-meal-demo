@@ -3,17 +3,17 @@
   <button type="button" class="album">从相册选</button>
   <input type="file" accept="image/*" capture="environment" class="camera-file" hidden>
   <input type="file" accept="image/*" class="album-file" hidden>
-  <details class="scale-hint"><summary>补充份量线索（选填）</summary>
+  <details class="scale-hint"><summary>份量备注</summary>
     <label><span>份量线索</span><input class="scale-input" type="text" maxlength="150" autocomplete="off"></label>
   </details>
   <p role="status" aria-live="polite"></p>
 </div>
 <style>
-  .capture {display:grid;grid-template-columns:1.6fr 1fr;gap:.55rem;font-family:inherit}
-  .capture button {min-height:50px;font:650 1rem/1.25 system-ui,sans-serif;border:1px solid var(--meal-edge, #D7DCE3);
+  .capture {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:.55rem;font-family:inherit}
+  .capture button {min-height:48px;font:500 1rem/1.35 var(--meal-font,system-ui);border:1px solid var(--meal-edge, #D7DCE3);
     border-radius:1rem;cursor:pointer;padding:.6rem .65rem}
-  .take {font-size:1.18rem;font-weight:700;color:#fff;background:var(--meal-cta,linear-gradient(180deg,#F07B47,#DF6530));
-    box-shadow:var(--cta-shadow,inset 0 1px 0 rgba(255,255,255,.38),0 6px 16px rgba(223,101,48,.25))}
+  .capture .take {font-weight:650;color:#fff;background:var(--meal-cta,linear-gradient(180deg,#C44F21,#B44A21));
+    box-shadow:var(--cta-shadow,inset 0 1px 0 rgba(255,255,255,.38),0 3px 9px rgba(150,67,29,.16))}
   .take:hover {filter:brightness(.96)}
   .album {color:var(--meal-ink,inherit);background:var(--meal-soft,rgba(255,255,255,.68))}
   .capture button:focus-visible {outline:3px solid #bc8b35;outline-offset:2px}

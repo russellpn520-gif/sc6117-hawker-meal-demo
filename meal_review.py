@@ -27,7 +27,14 @@ def _persist_choice(widget_key, options, draft_id, method, db_path, variant, sco
         update_pending_portion(draft_id, method, variant, food_id=food_id, scope=scope, quarters=value, db_path=db_path)
 
 
-def _review_choice(label, options, labels, default, key, *, save_args=None):
+def _finish_choice(widget_key, options, save_args, close_key):
+    if save_args:
+        _persist_choice(widget_key, options, *save_args)
+    if close_key:
+        st.session_state[close_key] = False
+
+
+def _review_choice(label, options, labels, default, key, *, save_args=None, close_key=None):
     # Streamlit serializes selection labels. Carry stable values across UI languages.
     widget_key = key + tr("", "-en")
     previous = key + "-value"
@@ -38,8 +45,7 @@ def _review_choice(label, options, labels, default, key, *, save_args=None):
         widget_default = None
     chosen = st.segmented_control(label, options, format_func=labels.__getitem__,
                                   required=True, default=widget_default, key=widget_key,
-                                  on_change=_persist_choice if save_args else None,
-                                  args=(widget_key, options, *save_args) if save_args else ())
+                                  on_change=_finish_choice, args=(widget_key, options, save_args, close_key))
     if chosen not in options:
         chosen = initial
     st.session_state[previous] = chosen
@@ -371,7 +377,7 @@ def review_meal(draft, db_path=None, status_slot=None):
     repair_area = st.container()
     summary = st.container(key="review_summary")
     action = st.container()
-    editor = st.expander(tr("有剩饭，或想改菜名 / 克数", "Leftovers or changes to foods / grams"))
+    editor = st.expander(tr("改菜名或克数", "Edit foods or grams"))
     leftovers = editor.container()
     corrections = editor.container()
     view = prefix
@@ -410,10 +416,10 @@ def review_meal(draft, db_path=None, status_slot=None):
     pending, decisions = [], {}
     if rows:
         pending, decisions = _repair_controls(repair_area, view, rows, foods, weights, original.get("main_dishes", []), draft, db_path)
-    with leftovers:
-        if weights:
-            st.caption(tr("调剩饭比例", "Adjust how much you ate"))
-        fractions = {}
+    warning_slot = summary.container()
+    names_and_calories = {}
+    fractions = {}
+    with summary:
         for key in weights:
             label = tr(f"{food_name(foods[key])}吃了多少？", f"How much {food_name(foods[key])} did you eat?")
             labels = {value: _share_label(value) for value in EATEN_SHARES}
@@ -424,9 +430,22 @@ def review_meal(draft, db_path=None, status_slot=None):
             scope = "shared" if shared else mode
             stored = saved.get("shares", {}).get(scope, {}).get(key, 4)
             scope_prefix = prefix if scope in ("shared", "default") else f"{prefix}-{scope}"
-            share = _review_choice(label, list(EATEN_SHARES), labels, stored if stored in EATEN_SHARES else 4,
-                                   f"{scope_prefix}-eaten-{key}",
-                                   save_args=(*save_args, mode, scope, key) if save_args else None)
+            choice_key = f"{scope_prefix}-eaten-{key}"
+            default = stored if stored in EATEN_SHARES else 4
+            displayed = default if save_args else st.session_state.get(choice_key + tr("", "-en"), default)
+            if displayed not in EATEN_SHARES:
+                displayed = default
+            grams = max(1, round(weights[key] * displayed / 4)) if displayed else 0
+            amount = f"{grams} g" if displayed == 4 else tr(f"实吃 {grams} g", f"Ate {grams} g")
+            pop_key = f"{view}-portion-{key}"
+            with st.container(horizontal=True, vertical_alignment="center", gap="xsmall", key=f"review_row_{key}"):
+                names_and_calories[key] = st.empty()
+                with st.popover(amount, key=pop_key, on_change="rerun", help=label):
+                    share = _review_choice(label, list(EATEN_SHARES), labels, default, choice_key,
+                                           save_args=(*save_args, mode, scope, key) if save_args else None,
+                                           close_key=pop_key)
+                st.button("×", key=f"{view}-remove-{key}", help=tr(f"移除{food_name(foods[key])}", f"Remove {food_name(foods[key])}"),
+                          on_click=_change_row, args=(draft, view, db_path, key, weights[key]))
             fractions[key] = share / 4
 
     consumed = {key: max(1, round(grams * fractions[key])) if fractions[key] else 0
@@ -443,22 +462,19 @@ def review_meal(draft, db_path=None, status_slot=None):
             status_slot.markdown(tr("待补选 · 还没有计入食物", "Choose foods or portions to log"))
         else:
             status_slot.markdown(tr("✓ 识别完成 · 核对无误可直接记餐", "✓ Ready · Looks right? Log in one tap"))
-    with summary:
+    with warning_slot:
         if pending:
             unresolved = {r["key"] for r in pending}
             if any(unresolved.intersection(g["unresolved"]) for g in original.get("main_dishes", [])):
                 st.warning(tr("主菜还没记全。先选整道菜，或补齐主食和配料。", "The main dish is incomplete. Choose a whole dish or match its staple and ingredients."))
             else:
                 st.warning(tr(f"还有 {len(pending)} 项未计入 · ", f"Foods still missing ({len(pending)}) · ") + display_names)
+    with summary:
         calories = {i["food_id"]: i["nutrients"]["kcal"] for i in items}
-        for key, served in weights.items():
-            name = food_name(foods[key])
-            grams = consumed[key]
-            amount = f"{grams}\u00a0g" if grams == served else tr(f"实吃 {grams}/{served}\u00a0g", f"Ate {grams}/{served}\u00a0g")
-            with st.container(horizontal=True, vertical_alignment="center", gap="xsmall", key=f"review_row_{key}"):
-                st.markdown(f"{name} · {amount} · " + tr(f"约 {calories.get(key, 0):.0f} kcal", f"~{calories.get(key, 0):.0f} kcal"))
-                st.button("×", key=f"{view}-remove-{key}", help=tr(f"移除{name}", f"Remove {name}"),
-                          on_click=_change_row, args=(draft, view, db_path, key, served))
+        for key, slot in names_and_calories.items():
+            with slot.container():
+                st.text(food_name(foods[key]))
+                st.caption(tr(f"约 {calories.get(key, 0):.0f} kcal", f"~{calories.get(key, 0):.0f} kcal"))
         removed = st.session_state.get(view + "-undo", {})
         undo = next((k for k in reversed(removed) if k not in weights), None)
         if undo:

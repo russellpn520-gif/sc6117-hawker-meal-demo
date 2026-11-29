@@ -62,8 +62,6 @@ def month_day(day):
 
 def profile_form(profile, today, db_path, public_demo):
     st.subheader(tr("调整个人计划", "Edit your plan") if profile else tr("先认识一下你", "Your personal plan"))
-    st.caption(tr("填一次，就能在每餐后看到当天的热量余量。",
-                  "Set up your plan to see how each meal fits into your day."))
     with st.form("personal_plan"):
         nickname = st.text_input(tr("怎么称呼你？（选填）", "What should we call you? (optional)"),
                                  key="plan_nickname", value=profile.nickname if profile else "",
@@ -204,7 +202,6 @@ def _setup_form(profile, today, db_path):
         slot = choose(("通常什么时候练？", "Usual workout time"), {
             None: ("随时", "Flexible"), "morning": ("早上", "Morning"), "afternoon": ("下午", "Afternoon"),
             "evening": ("傍晚", "Evening")}, prefs.time_slot if prefs else None)
-        st.caption(tr("每个选中的日子安排一节课，之后可以单独改期。", "Each selected day gets a session. You can move individual workouts later."))
         if st.form_submit_button(tr("应用训练安排", "Apply training schedule"), type="primary"):
             if not weekdays:
                 st.warning(tr("请选择至少一个可训练日。", "Choose at least one available day."))
@@ -384,12 +381,16 @@ def _focus_card(profile, today, day, days, logs, diary, db_path, eaten, incomple
         title = month_day(day) + (tr(" · 今天", " · Today") if day == today else "")
         badge = escape(_theme_name(theme))
         st.html(f'<div class="focus-heading"><h3>{escape(title)}</h3><span class="focus-badge {tone}">{badge}</span></div>')
-        st.caption(tr(f"参考 {span(plan.kcal)} kcal · 蛋白 {plan.protein_g}\u00a0g · 碳水 {plan.carb_g}\u00a0g · 脂肪 {plan.fat_g}\u00a0g",
-                      f"{span(plan.kcal)} kcal · Protein {plan.protein_g}\u00a0g · Carbs {plan.carb_g}\u00a0g · Fat {plan.fat_g}\u00a0g"))
-        if day == today and eaten is not None:
-            prefix = tr("已记小计", "Logged subtotal") if incomplete else tr("已记", "Logged")
-            st.caption(prefix + tr(f" {eaten['kcal']:.0f} kcal · 蛋白 {eaten['protein_g']:.0f}\u00a0g · 碳水 {eaten['carb_g']:.0f}\u00a0g · 脂肪 {eaten['fat_g']:.0f}\u00a0g",
-                                   f" {eaten['kcal']:.0f} kcal · Protein {eaten['protein_g']:.0f}\u00a0g · Carbs {eaten['carb_g']:.0f}\u00a0g · Fat {eaten['fat_g']:.0f}\u00a0g"))
+        with st.container(horizontal=True, vertical_alignment="center", key="session_meta"):
+            if theme != "rest":
+                st.caption(tr(f"约 {session['planned_minutes']} 分钟", f"About {session['planned_minutes']} min"))
+            with st.popover(tr("营养目标", "Nutrition targets"), key="session_nutrition"):
+                st.caption(tr(f"参考 {span(plan.kcal)} kcal · 蛋白 {plan.protein_g}\u00a0g · 碳水 {plan.carb_g}\u00a0g · 脂肪 {plan.fat_g}\u00a0g",
+                              f"{span(plan.kcal)} kcal · Protein {plan.protein_g}\u00a0g · Carbs {plan.carb_g}\u00a0g · Fat {plan.fat_g}\u00a0g"))
+                if day == today and eaten and (incomplete or any(eaten.values())):
+                    prefix = tr("已记小计", "Logged subtotal") if incomplete else tr("已记", "Logged")
+                    st.caption(prefix + tr(f" {eaten['kcal']:.0f} kcal · 蛋白 {eaten['protein_g']:.0f}\u00a0g · 碳水 {eaten['carb_g']:.0f}\u00a0g · 脂肪 {eaten['fat_g']:.0f}\u00a0g",
+                                           f" {eaten['kcal']:.0f} kcal · Protein {eaten['protein_g']:.0f}\u00a0g · Carbs {eaten['carb_g']:.0f}\u00a0g · Fat {eaten['fat_g']:.0f}\u00a0g"))
         if existing:
             status = {"missed": ("漏练", "Missed"), "comfortable": ("✓ 顺利完成", "✓ Completed comfortably"),
                       "challenging": ("✓ 已打卡 · 体感吃力", "✓ Logged · Challenging")}
@@ -399,16 +400,20 @@ def _focus_card(profile, today, day, days, logs, diary, db_path, eaten, incomple
         if theme == "rest":
             st.write(tr(ACTIVITIES[profile.activity].recovery, ACTIVITY_EN[profile.activity].rest))
         else:
-            lines = session_lines(session, lang)
-            st.caption(tr(f"本节约 {session['planned_minutes']} 分钟", f"About {session['planned_minutes']} min"))
+            lines = session_lines(session, lang, repeat_load_hint=False)
             if session["mode"] == "cardio":
                 parts = lines[1].split(" · ")
             else:
                 parts = lines[1:]
                 if theme == "general":
                     parts.insert(0, tr("热身 · 徒手浅蹲和轻松绕肩", "Warm-up · Mini squats and arm circles"))
-            rows = "".join(f"<li>{escape(line)}</li>" for line in parts)
-            st.html(f'<ul class="focus-exercises">{rows}</ul>')
+            rows = []
+            for line in parts:
+                name, _, detail = line.partition(" · ")
+                rows.append(f"<li><span>{escape(name)}</span><span>{escape(detail)}</span></li>")
+            st.html(f'<ul class="focus-exercises">{"".join(rows)}</ul>')
+            if any(ex["id"] in WEIGHTED and ex["kg"] is None for ex in session.get("exercises", ())):
+                st.caption(tr("未标重量的动作，选熟悉的轻重量。", "Where no load is shown, use a familiar light weight."))
 
         preview = st.session_state.get("training_move_preview")
         if preview and preview[0] == diary:
@@ -418,7 +423,7 @@ def _focus_card(profile, today, day, days, logs, diary, db_path, eaten, incomple
         action = st.session_state.get("training_action")
         with st.container(horizontal=True, gap="small"):
             if day <= today and day in days:
-                label = tr("修改打卡", "Edit workout log") if existing else tr("✓ 完成打卡 / 记一组", "✓ Log workout / a set")
+                label = tr("修改打卡", "Edit workout log") if existing else tr("记录训练", "Log workout")
                 st.button(label, key="open_workout_log", type="primary", on_click=st.session_state.update,
                           args=({"training_action": None if action == "log" else "log"},))
             if options:
@@ -490,7 +495,8 @@ def calendar_for_view(profile, today, db_path):
 
 
 def settings(profile, db_path, public_demo):
-    with st.expander(tr("个人设置与估算依据", "Settings and estimates")):
+    with st.expander(tr("设置", "Settings")):
+        st.caption(tr("照片将发送给 OpenAI 识别。", "Photos are sent to OpenAI for recognition."))
         if profile:
             st.write(f"{activity_label(profile.activity)} · {goal_label(profile.goal)}")
             if profile.maintenance_guard:

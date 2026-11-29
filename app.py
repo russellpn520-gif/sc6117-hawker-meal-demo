@@ -40,11 +40,16 @@ PHONE_LABELS = (("拍照", "Photo"), ("日记", "Diary"), ("训练", "Training")
 _phone_tabs = "".join(
     f'<button type="button" data-page="{page}"><span class="dock-icon" aria-hidden="true">{icon}</span>'
     '<span class="dock-label"></span></button>'
-    for page, icon in (("photo", "photo_camera"), ("diary", "menu_book"), ("training", "fitness_center"), ("coach", RICE_FACE))
+    for page, icon in (("photo", "photo_camera"), ("diary", "menu_book"), ("training", "fitness_center"))
 )
 phone_nav = st.components.v2.component(
     "meal_phone_nav", isolate_styles=False,
-    html='<nav class="meal-dock"><i class="dock-lens" aria-hidden="true"></i>' + _phone_tabs + '</nav>',
+    html=(
+        '<div class="meal-nav-row"><nav class="meal-dock"><i class="dock-lens" aria-hidden="true"></i>'
+        + _phone_tabs + '</nav>'
+        + '<button class="meal-coach-entry" type="button" data-page="coach" aria-haspopup="dialog">'
+        + RICE_FACE + '<span class="dock-label"></span></button></div>'
+    ),
     js=(ROOT / "phone_nav.js").read_text("utf-8"),
 )
 
@@ -62,7 +67,8 @@ def _phone_navigate():
 def phone_navigation():
     current = st.session_state.get("section", "记餐")
     active = next((key for key, value in PHONE_SECTIONS.items() if value == current), "photo")
-    phone_nav(key="phone_dock", data={"active": active, "labels": [tr(*pair) for pair in PHONE_LABELS],
+    phone_nav(key="phone_dock", data={"active": active, "practice": st.session_state.get("practice_mode", st.query_params.get("practice") == "1"),
+                                      "labels": [tr(*pair) for pair in PHONE_LABELS],
                                       "navLabel": tr("主导航", "Main navigation")},
               on_navigate_change=_phone_navigate)
     return PHONE_SECTIONS[active]
@@ -70,16 +76,13 @@ def phone_navigation():
 
 def capture_meal(db_path, public_demo):
     device = st.session_state.get("diary_token", "session" if public_demo else "local")
-    modes = {"photo": tr("餐盘", "Meal"), "label": tr("包装营养标签", "Nutrition label")}
+    modes = {"photo": tr("餐盘", "Meal"), "label": tr("营养标签", "Food label")}
     mode = st.segmented_control(tr("拍什么？", "What are you photographing?"), list(modes),
                                 format_func=modes.__getitem__, default="photo", key="capture_mode",
                                 label_visibility="collapsed") or "photo"
     result = photo_picker(key="capture_meal", data={"device": device, "mode": mode, "ack": st.session_state.get("capture_ack"),
                                                   "lang": st.session_state.get("ui_lang", "zh")},
                           default={"capture": None}, on_capture_change=lambda: None)
-    if mode == "label":
-        st.caption(tr("拍清营养成分表和份量单位。", "Include the panel and serving units."))
-    st.caption(tr("照片将发送给 OpenAI 识别。", "Photos are sent to OpenAI for recognition."))
     record = result.capture
     if (not isinstance(record, dict) or record.get("device") != device
             or record.get("id") == st.session_state.get("capture_ack")):
@@ -247,11 +250,11 @@ def draft_label(draft, *, time_only=False):
 def meal_entry(db_path, public_demo):
     if not st.session_state.get("practice_mode"):
         capture_meal(db_path, public_demo)
-        st.button(tr("用示例鸡饭试走一遍", "Try with a sample chicken rice photo"),
-                  key="sample_chicken", width="stretch", on_click=_enter_sample, args=(db_path,))
-    with st.expander(tr("按菜名记餐", "Log by food name")):
+        st.button(tr("试试示例鸡饭", "Try chicken rice"),
+                  key="sample_chicken", type="tertiary", on_click=_enter_sample, args=(db_path,))
+    with st.expander(tr("其他记餐方式", "More ways to log")):
         text_entry(db_path)
-    usual_meals_ui(db_path)
+        usual_meals_ui(db_path)
 
 
 def _enter_sample(db_path):
@@ -263,7 +266,7 @@ def _switch_practice(enabled, draft_id=None):
     st.session_state.practice_mode = enabled
     st.session_state.section = "记餐"
     for key in ("active_draft", "receipt", "mituan_state", "edit_profile", "edit_training_setup",
-                "training_move_preview", "notice"):
+                "training_move_preview", "notice", "diary_date", "expanded_meals"):
         st.session_state.pop(key, None)
     if draft_id:
         st.session_state.pop("retaking", None)
@@ -319,7 +322,9 @@ def home(db_path, public_demo, today, profile, plan, eaten, records, partial_cou
             ordered = sorted(records, key=lambda r: (meal_time(r), r["id"]))
             shown = receipt if just_saved else ordered[-1]
             number = next((i for i, r in enumerate(ordered, 1) if r["id"] == shown.get("id")), None)
-            saved_receipt(shown, just_saved=just_saved, number=number)
+            if just_saved:
+                shown = next(row for row in entries if row["id"] == shown["id"])
+            saved_receipt(shown, just_saved=just_saved, number=number, db_path=db_path)
             if just_saved and receipt["date"] != today.isoformat():
                 st.caption(tr(f"用餐日期 {receipt['date']}", f"Meal date · {receipt['date']}"))
             day_strip(today, plan, eaten, len(records), partial_count, legacy_count, records, db_path=db_path, health=health)
@@ -414,10 +419,12 @@ def main(*, public_demo=False):
             profile_form(None, today, db_path, public_demo)
     else:
         diary_rhythm(today, db_path=db_path)
-        day = st.date_input(tr("用餐日期", "Meal date"), value=today, max_value=today)
+        day = st.date_input(tr("用餐日期", "Meal date"), value=min(st.session_state.get("diary_date", today), today),
+                            max_value=today, key="view_diary_date")
+        st.session_state.diary_date = day
         meal_history(records if day == today else list_meals(day, db_path=db_path), day=day, db_path=db_path)
     if practice and section != "训练安排":
-        st.button(tr("结束试玩，回到我的日记", "Leave practice and return to my diary"), key="leave_practice",
+        st.button(tr("退出试玩", "Leave practice"), key="leave_practice", type="tertiary",
                   on_click=_switch_practice, args=(False,))
     elif section == "日记" or (section == "记餐" and not has_pending(db_path=db_path)):
         settings(profile, db_path, public_demo)

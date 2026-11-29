@@ -30,6 +30,13 @@
 .st-key-mituan_actions button, .st-key-mituan_panel button {min-height:44px;}
 .st-key-mituan_panel [data-testid="stCheckbox"] label {min-height:44px; align-items:center;}
 .st-key-mituan_panel :is(input,textarea) {font-size:16px;}
+.st-key-mituan_question [data-testid="InputInstructions"] {display:none;}
+.st-key-mituan_question input[data-testid="stTextInputField"] {
+    box-sizing:border-box;min-height:46px;padding:.55rem .75rem;font:400 1rem/1.45 var(--meal-font);
+    scroll-margin-block:4rem;color:var(--meal-ink);
+}
+.st-key-mituan_question input::placeholder {color:var(--dock-ink);opacity:1;}
+.st-key-mituan_question + div button {min-height:44px;}
 .st-key-mituan_panel {overflow-wrap:break-word;}
 [role="dialog"]:has(.st-key-mituan_panel) button[aria-label="Close"] {
     width:44px; height:44px; top:.55rem; inset-inline-end:.65rem;
@@ -81,27 +88,34 @@
 }
 .stMainBlockContainer > [data-testid="stVerticalBlock"]:has(.st-key-phone_dock) {overflow:visible;}
 .stMain {scroll-padding-top:calc(var(--meal-header-overlap, 0px) + 4rem);}
-.meal-dock {
-    position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+.meal-nav-row {
+    display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:stretch;
+    gap:clamp(.4rem,2vw,.7rem);
+}
+.meal-dock, .meal-coach-entry {
+    position:relative;
     box-sizing:border-box; padding:3px; border-radius:999px; border:1px solid var(--rail-edge);
     background:var(--glass-rail); box-shadow:inset 0 1px 1px var(--glass-glint), 0 6px 20px rgba(15,23,42,.08);
     -webkit-backdrop-filter:blur(26px) saturate(190%); backdrop-filter:blur(26px) saturate(190%);
     touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
 }
-.meal-dock button {
+.meal-dock {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+.meal-dock button, .meal-coach-entry {
     position:relative; display:flex; align-items:center; justify-content:center;
     gap:clamp(2px,1vw,7px); min-width:0; min-height:44px; margin:0; padding:2px;
-    appearance:none; background:transparent; border:0; border-radius:999px;
+    appearance:none; border-radius:999px;
     color:var(--dock-ink); font:600 .81rem/1 system-ui,sans-serif; white-space:nowrap; cursor:pointer;
 }
-.meal-dock button.is-lit {color:light-dark(#D95D29,#FFAE83);}
-.meal-dock button:focus-visible {outline:2px solid var(--meal-focus); outline-offset:-2px;}
+.meal-dock button {background:transparent;border:0;}
+.meal-coach-entry {padding-inline:clamp(.52rem,2.4vw,.92rem);touch-action:manipulation;}
+.meal-dock button.is-lit {color:light-dark(#A94520,#FFAE83);}
+.meal-dock button:focus-visible, .meal-coach-entry:focus-visible {outline:2px solid var(--meal-focus); outline-offset:-2px;}
 .dock-icon {display:grid; place-items:center; font:400 21px/1 "Material Symbols Rounded";
     font-feature-settings:"liga"; -webkit-font-smoothing:antialiased;}
-.meal-dock .mituan-face {font-size:.39px;}
+.meal-coach-entry .mituan-face {font-size:.39px;}
 .dock-lens {
     position:absolute; pointer-events:none; left:3px; top:3px; bottom:3px;
-    width:calc((100% - 6px)/4); box-sizing:border-box; border-radius:999px;
+    width:calc((100% - 6px)/3); box-sizing:border-box; border-radius:999px;
     transform:translateX(calc(var(--slot,0) * 100%));
     background:linear-gradient(180deg,light-dark(rgba(255,255,255,.96),#4D5B70),light-dark(rgba(255,255,255,.78),#344153));
     border:1px solid var(--glass-glint); box-shadow:0 2px 8px rgba(15,23,42,.08);
@@ -118,7 +132,7 @@
     }
     [data-testid="stDialog"]:has(.st-key-mituan_panel) > div:has(> [role="dialog"]) {margin: 0; width: 100%;}
     [data-testid="stDialog"] [role="dialog"]:has(.st-key-mituan_panel) {
-        max-height: calc(100dvh - 1rem);
+        max-height:calc(min(100dvh,var(--coach-visible-height,100dvh)) - 1rem);
         max-width: 100%;
         width: 100%;
         overflow-y: auto;

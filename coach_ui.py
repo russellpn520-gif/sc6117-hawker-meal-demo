@@ -65,36 +65,33 @@ def _show_reply(state, today, db_path):
     reply = turn["reply"]
     from meal_plan_ui import local_card, target_control
     planning = "dinner_mode" in reply and not reply.get("shopping") and turn.get("quick") != "shopping"
-    target = target_control(state, today, db_path) if planning else None
+    setting = reply.get("dinner_mode") or "out"
+    target, controls = target_control(state, today, db_path, setting) if planning else (None, None)
     snack = bool(target and target.mode == "snack")
     if "dinner_mode" in reply and not snack:
         from nutrition_coach import save_dinner_mode
 
         modes = {"out": tr("在外吃", "Eat out"), "home": tr("自己做", "Cook at home")}
         lang = st.session_state.get("ui_lang", "zh")
-        selected = reply["dinner_mode"]
-        if selected is None:
-            st.markdown("**" + tr("下一顿想在哪儿吃？", "Where would you like to eat?") + "**")
-        choice = st.segmented_control(tr("用餐方式", "Meal setting"), list(modes),
-                                      format_func=modes.__getitem__, default=selected, required=bool(selected),
-                                      label_visibility="collapsed", key=f"mituan_dinner_mode_{lang}_{selected}")
+        selected = setting
+        choice = controls.segmented_control(tr("用餐方式", "Meal setting"), list(modes),
+                                            format_func=modes.__getitem__, default=selected, required=True,
+                                            label_visibility="collapsed", key=f"mituan_dinner_mode_{lang}_{selected}")
         if choice in modes and choice != selected:
             save_dinner_mode(db_path, choice)
             _ask(state, "", today, db_path, quick="dinner", replace=True, dinner_budget_sgd=reply.get("dinner_budget_sgd"))
             st.rerun()
-        if selected is None and turn["quick"] == "dinner":
-            return
     elif not planning:
         st.text(turn["question"])
-    nearby = planning and reply.get("dinner_mode") == "out" and not snack
-    local = planning and (reply.get("dinner_mode") == "home" or snack)
+    nearby = planning and setting == "out" and not snack
+    local = planning and (setting == "home" or snack)
     mixed_reply = any(t != "PlanDinner" for t in reply.get("tool_names", []))
     if (not nearby and not local) or mixed_reply:
         st.markdown(reply["text"])
     draft_id = None
     if nearby:
         from nearby_ui import nearby_dinner
-        draft_id = nearby_dinner(state, today, db_path, reply.get("dinner_budget_sgd"), target)
+        draft_id = nearby_dinner(state, today, db_path, reply.get("dinner_budget_sgd"), target, controls)
     elif local:
         draft_id, context = local_card(state, target, db_path, reply.get("dinner_budget_sgd"))
         reply["meal_context"] = dict(context, day=today.isoformat()) if context else None
@@ -227,11 +224,10 @@ def _panel(today, db_path, public_demo):
         if not practice:
             with st.form("mituan_ask", clear_on_submit=True, border=False):
                 question = st.text_input(tr("问米团", "Ask Mituan"), key="mituan_question", max_chars=600,
-                                         help=tr("输入的问题及近期提问会发送给 OpenAI。快捷问题不消耗 API 额度。",
-                                                 "Typed questions and recent questions go to OpenAI. Quick actions use no API credits."),
-                                         placeholder=tr("例如：明天没空，训练怎么改？",
-                                                        "e.g. Can I move my next workout?"))
-                submitted = st.form_submit_button(tr("发送问题", "Send question"))
+                                         help=tr("最多 600 字。输入的问题及近期提问会发送给 OpenAI。快捷问题不消耗 API 额度。",
+                                                 "Up to 600 characters. Typed questions and recent questions go to OpenAI. Quick actions use no API credits."),
+                                         placeholder=tr("问问饮食或训练", "Ask about a meal or workout"))
+                submitted = st.form_submit_button(tr("发送", "Send"))
             if submitted and question.strip():
                 state["pending"] = question.strip()
             if state["pending"]:
