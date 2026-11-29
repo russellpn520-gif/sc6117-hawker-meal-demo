@@ -115,12 +115,15 @@
 .stMainBlockContainer:has(.st-key-mituan_dock) {padding-bottom:calc(5rem + var(--mituan-host-clearance) + env(safe-area-inset-bottom, 0px));}
 
 @media (max-width: 640px) {
-    :root:not(:has(.mituan-cloud)) {--mituan-dock-gap: .28rem;}
-    /* The page scrolls above both the 48px coach button and the hosted footer. */
-    .stMain:has(.st-key-mituan_dock) {
-        height: calc(100% - 49px - var(--mituan-host-clearance) - var(--mituan-dock-gap) - env(safe-area-inset-bottom, 0px));
+    :root:not(:has(.mituan-cloud)), :root:has(.streamlit-embedded .stAppHeader:empty) {
+        --mituan-host-clearance: 0px; --mituan-dock-gap: .4rem;
     }
-    .stMainBlockContainer:has(.st-key-mituan_dock) {padding-bottom: 1rem;}
+    /* Keep the reading surface full height. Clearance is needed only at the end of the scroll. */
+    .stMain:has(.st-key-mituan_dock) {
+        scroll-padding-bottom: calc(52px + var(--mituan-host-clearance) + var(--mituan-dock-gap) + env(safe-area-inset-bottom, 0px));
+    }
+    .st-key-mituan_dock .stButton button {min-height:44px; padding-inline:2.65rem .7rem;}
+    .st-key-mituan_dock .mituan-face {font-size:.64px;}
     [data-testid="stDialog"]:has(.st-key-mituan_panel) {
         align-items: flex-end;
         padding: 0 0 var(--mituan-host-clearance);

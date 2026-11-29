@@ -198,6 +198,16 @@ def apply_mobile_style():
       }
       @media (max-width: 640px) {
         .stMainBlockContainer {padding: 4.2rem 1rem max(6rem, calc(env(safe-area-inset-bottom) + 5rem));}
+        .streamlit-embedded .stAppHeader:empty {display:none;}
+        .streamlit-embedded:has(.stAppHeader:empty) .stMainBlockContainer {padding-top:.65rem;}
+        .stMainBlockContainer > [data-testid="stVerticalBlock"], .st-key-home_after {gap:.55rem;}
+        .st-key-home_after [data-testid="stText"] {font-size:.94rem;line-height:1.4;padding-block-start:.18rem;}
+        .st-key-home_after [data-testid="stMarkdownContainer"] p {margin-block:0;}
+        .st-key-day_strip {padding:.55rem .72rem .6rem;gap:.25rem;}
+        .meal-meters {gap:.48rem;margin-block:.1rem;}
+        .macro-meters .meal-meter-line {display:flex;flex-wrap:wrap;gap:0 .18rem;}
+        .macro-meters .meal-label {flex-basis:100%;}
+        .st-key-day_strip [data-testid="stExpander"] summary {padding-block:.28rem;}
         .st-key-meal_header h1 {font-size: clamp(1.45rem, 6vw, 1.85rem);}
         .stMain :is(.stButton, .stFormSubmitButton, .stButtonGroup) button {min-height: 44px;}
         [class*="-eaten-"] [role="radiogroup"] {

@@ -1,15 +1,8 @@
-[theme.light]
+[theme]
+base = "light"
 primaryColor = "#D96B38"
 linkColor = "#864222"
 redColor = "#986623"
 backgroundColor = "#F6F5F1"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#1B201E"
-
-[theme.dark]
-primaryColor = "#E89369"
-linkColor = "#F4AB83"
-redColor = "#D8A45E"
-backgroundColor = "#191C1B"
-secondaryBackgroundColor = "#272B29"
-textColor = "#F6F5F1"
