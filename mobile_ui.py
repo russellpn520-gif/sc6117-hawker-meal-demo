@@ -151,13 +151,19 @@ def apply_mobile_style():
         outline: 2px solid #BC9277;
         outline-offset: 1px;
       }
-      .stMain .stButtonGroup [role="radio"]:not(:disabled):is(:hover, :active) {
-        border-color: #8D684F;
+      .stButtonGroup [role="radiogroup"] {position:relative;isolation:isolate;touch-action:pan-y pinch-zoom;}
+      .stButtonGroup [role="radio"] {touch-action:pan-y pinch-zoom;user-select:none;}
+      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radio"]:not([aria-checked="true"]):is(:hover,[data-hovered],[data-pressed]) {
+        color:var(--meal-ink);background:transparent;border-color:transparent;
       }
-      .stMain .stButtonGroup [role="radio"]:not([data-selected], [data-disabled]):is([data-hovered], [data-pressed]) {
-        border-color: #8D684F;
-        background-color: rgba(164, 133, 106, .12);
-        color: inherit;
+      /* Keep real selections in React Aria. Only draw the temporary lens during a held drag. */
+      .stButtonGroup [role="radiogroup"].is-dragging::after {
+        content:"";position:absolute;z-index:-1;pointer-events:none;
+        left:var(--drag-x);top:var(--drag-y);width:var(--drag-width);height:var(--drag-height);
+        border-radius:999px;background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.08);
+      }
+      .stButtonGroup [role="radiogroup"].is-dragging > [role="radio"] {
+        background:transparent !important;box-shadow:none !important;
       }
       .stMain button:focus-visible, .stMain summary:focus-visible {
         outline: 3px solid var(--meal-focus);
@@ -171,7 +177,7 @@ def apply_mobile_style():
       .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]::before {
         content:"";position:absolute;inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / 2);
         border-radius:999px;background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.08);
-        transform:translateX(calc(var(--preview-slot,var(--selected-slot,0)) * 100%));pointer-events:none;
+        transform:translateX(calc(var(--selected-slot,0) * 100%));pointer-events:none;
       }
       .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :nth-child(2)[aria-checked="true"]) {
         --selected-slot:1;
@@ -184,10 +190,7 @@ def apply_mobile_style():
       .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radio"]:focus-visible {
         outline:2px solid var(--meal-focus);outline-offset:-3px;
       }
-      @media (hover:hover) and (pointer:fine) {
-        .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :first-child:hover) {--preview-slot:0;}
-        .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :nth-child(2):hover) {--preview-slot:1;}
-      }
+      .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) .is-dragging::before {visibility:hidden;}
       @media (prefers-reduced-motion:no-preference) {
         .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]::before {
           transition:transform 200ms cubic-bezier(.2,.8,.2,1);
@@ -290,6 +293,16 @@ def apply_mobile_style():
       :is(.st-key-day_strip,.st-key-mituan_panel) button[kind="tertiary"] {
         min-height:44px; padding:.35rem .7rem; border:1px solid var(--meal-edge); border-radius:999px;
         background:var(--glass-rail); color:var(--dock-ink); font-weight:550;
+      }
+      @media (hover:hover) and (pointer:fine) {
+        :is(.st-key-sync_health,.st-key-sync_health_done,.st-key-session_nutrition) button:not(:disabled):hover {
+          background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.10);
+        }
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        :is(.st-key-sync_health,.st-key-sync_health_done,.st-key-session_nutrition) button {
+          transition:background-color 140ms ease-out,box-shadow 140ms ease-out;
+        }
       }
       .st-key-day_strip .st-key-sync_health_done button {color:light-dark(#1E8E6E,#85DBBD);}
       .energy-ledger {

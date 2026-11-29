@@ -14,7 +14,6 @@ export default function ({parentElement, data, setTriggerValue}) {
     viewport.addEventListener("resize", sizeSheet, {signal: events.signal});
   }
   const listen = (name, handler) => nav.addEventListener(name, handler, {signal: events.signal});
-  const clamp = slot => Math.min(buttons.length - 1, Math.max(0, slot));
 
   // Cloud, embedded and standalone views reserve different amounts of header space.
   const main = nav.closest(".stMain");
@@ -103,63 +102,108 @@ export default function ({parentElement, data, setTriggerValue}) {
   paint(active);
   nav.classList.remove("is-dragging");
 
-  let touch = null;
-  let suppressClick = false;
-  const snapBack = () => {
-    touch = null;
-    nav.classList.remove("is-dragging");
-    paint(active);
-  };
-
-  listen("pointerdown", e => {
-    const index = buttons.indexOf(e.target.closest("button"));
-    if (index < 0 || !e.isPrimary || e.button !== 0) return;
-    suppressClick = false;
-    touch = {id: e.pointerId, x: e.clientX, y: e.clientY, index,
-             width: buttons[index].getBoundingClientRect().width, dragging: false};
-  });
-  listen("pointermove", e => {
-    if (!touch || touch.id !== e.pointerId) return;
-    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-    if (!touch.dragging) {
-      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
-        suppressClick = true;
-        snapBack();
-        return;
-      }
-      if (Math.abs(dx) < 5) return;
-      touch.dragging = true;
-      nav.setPointerCapture(e.pointerId);
-      nav.classList.add("is-dragging");
-    }
-    const shift = dx / touch.width;
-    paint(clamp(touch.index + shift));
-  });
-  listen("pointerup", e => {
-    if (!touch || e.pointerId !== touch.id) return;
-    const drag = touch;
-    touch = null;
-    nav.classList.remove("is-dragging");
-    if (!drag.dragging) return; // Native click also supports keyboard and assistive technology.
-    suppressClick = true;
-    const bounds = nav.getBoundingClientRect();
-    if (e.clientY < bounds.top - 20 || e.clientY > bounds.bottom + 20 ||
-        e.clientX < bounds.left - 20 || e.clientX > bounds.right + 20) {
+  const gestureEvents = {capture: true, signal: events.signal};
+  const groupSelector = ".stButtonGroup [role=radiogroup]";
+  let press = null;
+  let swallowClick = null;
+  function endDrag() {
+    if (!press) return;
+    const {track, dragging} = press;
+    press = null;
+    if (!dragging) return;
+    track.classList.remove("is-dragging");
+    if (track === nav) {
       paint(active);
+    } else {
+      for (const key of ["x", "y", "width", "height"]) track.style.removeProperty("--drag-" + key);
+    }
+  }
+
+  document.addEventListener("pointerdown", e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    endDrag();
+    swallowClick = null;
+    const button = e.target.closest("button");
+    const track = button?.closest(".meal-dock, " + groupSelector);
+    if (!track || button.disabled) return;
+    const bounds = button.getBoundingClientRect();
+    press = {track, id: e.pointerId, x: e.clientX, y: e.clientY,
+             grab: (e.clientX - bounds.left) / bounds.width, dragging: false};
+  }, gestureEvents);
+
+  function optionAt(e, track) {
+    const button = document.elementFromPoint(e.clientX, e.clientY)?.closest("button");
+    return button?.parentElement === track && !button.disabled ? button : null;
+  }
+  document.addEventListener("pointermove", e => {
+    if (!press || press.id !== e.pointerId) return;
+    if (!(e.buttons & 1) || !press.track.isConnected) {
+      endDrag();
       return;
     }
-    select(Math.round(clamp(drag.index + (e.clientX - drag.x) / drag.width)));
-  });
-  listen("pointercancel", () => { suppressClick = true; snapBack(); });
-  listen("lostpointercapture", e => {
-    // On touchscreens capture transfers from the pressed button to the track.
-    if (e.target === nav && touch?.id === e.pointerId) snapBack();
-  });
-  listen("pointerleave", e => { if (touch?.id === e.pointerId && !touch.dragging) snapBack(); });
+    const {track, x, y, grab} = press;
+    if (!press.dragging) {
+      const dx = Math.abs(e.clientX - x), dy = Math.abs(e.clientY - y);
+      if (dy > 7 && dy > dx) { endDrag(); return; }
+      if (dx < 5) return;
+      track.setPointerCapture(e.pointerId);
+      track.classList.add("is-dragging");
+      press.dragging = true;
+    }
+    if (track === nav) {
+      const first = buttons[0].getBoundingClientRect();
+      const slot = (e.clientX - first.left) / first.width - grab;
+      paint(Math.max(0, Math.min(buttons.length - 1, slot)));
+    } else {
+      const target = optionAt(e, track);
+      if (!target) return;
+      const box = track.getBoundingClientRect();
+      const item = target.getBoundingClientRect();
+      const left = Math.min(track.clientWidth - item.width,
+                            Math.max(0, e.clientX - box.left - track.clientLeft - item.width * grab));
+      track.style.setProperty("--drag-x", (left + track.scrollLeft) + "px");
+      track.style.setProperty("--drag-y", (item.top - box.top - track.clientTop + track.scrollTop) + "px");
+      track.style.setProperty("--drag-width", item.width + "px");
+      track.style.setProperty("--drag-height", item.height + "px");
+    }
+  }, gestureEvents);
+  document.addEventListener("pointerup", e => {
+    if (!press || press.id !== e.pointerId) return;
+    const {track, dragging} = press;
+    endDrag();
+    if (!dragging) return; // Normal taps and keyboard activation use the widget’s own click handler.
+    swallowClick = track;
+    const target = optionAt(e, track);
+    if (!target) return; // Released outside the control.
+    if (track === nav) select(buttons.indexOf(target));
+    else if (target.getAttribute("aria-checked") !== "true") {
+      // Let the native press finish before activating the release target once.
+      setTimeout(() => {
+        if (!target.isConnected || events.signal.aborted) return;
+        target.focus({preventScroll: true});
+        target.click();
+      }, 0);
+    }
+  }, gestureEvents);
+  const cancel = e => {
+    if (press?.id === e.pointerId && (e.type === "pointercancel" || e.target === press.track)) {
+      if (press.dragging) swallowClick = press.track;
+      endDrag();
+    }
+  };
+  document.addEventListener("pointercancel", cancel, gestureEvents);
+  document.addEventListener("lostpointercapture", cancel, gestureEvents);
+  window.addEventListener("blur", endDrag, {signal: events.signal});
+  document.addEventListener("click", e => {
+    if (e.detail && swallowClick?.contains(e.target)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      swallowClick = null;
+    }
+  }, gestureEvents);
   listen("click", e => {
     const index = buttons.indexOf(e.target.closest("button"));
-    if (index >= 0 && (!suppressClick || e.detail === 0)) select(index);
-    suppressClick = false;
+    if (index >= 0) select(index);
   });
   listen("keydown", e => {
     const index = buttons.indexOf(e.target.closest("button"));
@@ -170,6 +214,7 @@ export default function ({parentElement, data, setTriggerValue}) {
     buttons[next].focus();
   });
   const release = () => {
+    endDrag();
     events.abort();
     headerSize.disconnect();
     schemeObserver.disconnect();

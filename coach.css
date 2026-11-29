@@ -131,14 +131,11 @@
 .dock-lens {
     position:absolute; pointer-events:none; left:3px; top:3px; bottom:3px;
     width:calc((100% - 6px)/3); box-sizing:border-box; border-radius:999px;
-    transform:translateX(calc(var(--hover-slot,var(--slot,0)) * 100%));
+    transform:translateX(calc(var(--slot,0) * 100%));
     background:linear-gradient(180deg,light-dark(rgba(255,255,255,.96),#4D5B70),light-dark(rgba(255,255,255,.78),#344153));
     border:1px solid var(--glass-glint); box-shadow:0 2px 8px rgba(15,23,42,.08);
 }
 @media (hover:hover) and (pointer:fine) {
-    .meal-dock:not(.is-dragging):has([data-page="photo"]:hover) {--hover-slot:0;}
-    .meal-dock:not(.is-dragging):has([data-page="diary"]:hover) {--hover-slot:1;}
-    .meal-dock:not(.is-dragging):has([data-page="training"]:hover) {--hover-slot:2;}
     .meal-coach-entry:hover {background:var(--meal-selected);box-shadow:inset 0 1px 1px var(--glass-glint),0 4px 12px rgba(15,23,42,.10);}
 }
 @media (prefers-reduced-motion:no-preference) {
