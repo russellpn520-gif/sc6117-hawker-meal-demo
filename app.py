@@ -9,7 +9,7 @@ from uuid import UUID
 import streamlit as st
 
 from photo_access import photo_api_key
-from coach_ui import coach_entry, open_dinner
+from coach_ui import RICE_FACE, coach_entry, open_dinner
 from device_diary import cloud_diary
 from health_ui import import_health_link
 from i18n import food_name, language_switch, tr
@@ -35,6 +35,38 @@ photo_picker = st.components.v2.component(
 )
 
 
+PHONE_SECTIONS = {"photo": "记餐", "diary": "日记", "training": "训练安排"}
+PHONE_LABELS = (("拍照", "Photo"), ("日记", "Diary"), ("训练", "Training"), ("米团", "Mituan"))
+_phone_tabs = "".join(
+    f'<button type="button" data-page="{page}"><span class="dock-icon" aria-hidden="true">{icon}</span>'
+    '<span class="dock-label"></span></button>'
+    for page, icon in (("photo", "photo_camera"), ("diary", "menu_book"), ("training", "fitness_center"), ("coach", RICE_FACE))
+)
+phone_nav = st.components.v2.component(
+    "meal_phone_nav", isolate_styles=False,
+    html='<nav class="meal-dock"><i class="dock-lens" aria-hidden="true"></i>' + _phone_tabs + '</nav>',
+    js=(ROOT / "phone_nav.js").read_text("utf-8"),
+)
+
+
+def _phone_navigate():
+    choice = st.session_state.phone_dock.get("navigate")
+    if choice == "coach":
+        st.session_state.open_mobile_coach = True
+    elif choice in PHONE_SECTIONS:
+        st.session_state.section = PHONE_SECTIONS[choice]
+        st.session_state.edit_profile = False
+        st.session_state.phone_capture = choice == "photo"
+
+
+def phone_navigation():
+    current = st.session_state.get("section", "记餐")
+    active = next((key for key, value in PHONE_SECTIONS.items() if value == current), "photo")
+    phone_nav(key="phone_dock", data={"active": active, "labels": [tr(*pair) for pair in PHONE_LABELS],
+                                      "navLabel": tr("主导航", "Main navigation")},
+              on_navigate_change=_phone_navigate)
+
+
 def capture_meal(db_path, public_demo):
     device = st.session_state.get("diary_token", "session" if public_demo else "local")
     modes = {"photo": tr("餐盘", "Meal"), "label": tr("包装营养标签", "Nutrition label")}
@@ -45,11 +77,8 @@ def capture_meal(db_path, public_demo):
                                                   "lang": st.session_state.get("ui_lang", "zh")},
                           default={"capture": None}, on_capture_change=lambda: None)
     if mode == "label":
-        hint = tr("拍清营养成分表和份量单位。", "Include the panel and serving units.")
-    else:
-        hint = tr("先拍照，吃完再确认。", "Take a photo now and confirm after eating.")
-    access = tr("选好照片后会自动发送给 OpenAI 识别。", "Selected photos are sent to OpenAI for recognition.")
-    st.caption(f"{hint} {access}")
+        st.caption(tr("拍清营养成分表和份量单位。", "Include the panel and serving units."))
+    st.caption(tr("照片将发送给 OpenAI 识别。", "Photos are sent to OpenAI for recognition."))
     record = result.capture
     if (not isinstance(record, dict) or record.get("device") != device
             or record.get("id") == st.session_state.get("capture_ack")):
@@ -257,6 +286,14 @@ def next_meal_due(records, now):
 
 def home(db_path, public_demo, today, profile, plan, eaten, records, partial_count, legacy_count, health=None):
     pending = list_pending(db_path=db_path)
+    if st.session_state.get("phone_capture"):
+        if records and not pending and not st.session_state.get("practice_mode") and not st.session_state.get("retaking"):
+            st.subheader(tr("记录一餐", "Log a meal"))
+            meal_entry(db_path, public_demo)
+            st.button(tr("返回今日进度", "Back to today"), key="back_to_day",
+                      on_click=st.session_state.pop, args=("phone_capture", None))
+            return
+        st.session_state.pop("phone_capture", None)
     if st.session_state.get("retaking"):
         st.subheader(tr("重新拍这餐", "Retake meal photo"))
         meal_entry(db_path, public_demo)
@@ -328,8 +365,8 @@ def _choose_section(control, sections):
 
 
 def navigation(has_plan):
-    sections = ["记餐", "日记"] + (["训练安排"] if has_plan else [])
     current = st.session_state.get("section", "记餐")
+    sections = list(PHONE_SECTIONS.values()) if has_plan or current == "训练安排" else ["记餐", "日记"]
     if current not in sections:
         current = "记餐"
     st.session_state.section = current
@@ -371,8 +408,10 @@ def main(*, public_demo=False):
             st.toast(notice)
         else:
             st.info(notice)
+    phone_navigation()
     if st.session_state.get("edit_profile"):
         profile_form(profile, today, db_path, public_demo)
+        coach_entry(today, db_path, public_demo)
         return
     records = list_meals(today, db_path=db_path)
     eaten = total_nutrients([r["totals"] for r in records])
@@ -380,7 +419,7 @@ def main(*, public_demo=False):
     plan = day_plan(profile, today, days, active_kcal=health.active_kcal if health else None) if profile else None
     section = navigation(bool(profile))
     if practice:
-        st.caption(tr("示例日记 · 今天的训练与营养目标用于试玩。", "Practice diary · Today's workout and targets are examples."))
+        st.caption(tr("示例日记", "Practice diary"))
     if st.session_state.get("device_storage_blocked"):
         st.info(tr("此浏览器限制了设备存储。请允许网站数据后再拍照，以便重新打开时找回草稿。", "Allow website data in this browser to recover meal drafts after reopening."))
     elif st.session_state.get("draft_backup_limited"):
@@ -390,7 +429,10 @@ def main(*, public_demo=False):
     if section == "记餐":
         home(db_path, public_demo, today, profile, plan, eaten, records, partial_count, legacy_count, health)
     elif section == "训练安排":
-        training_plan(profile, today, days, db_path, eaten=eaten, incomplete=bool(partial_count or legacy_count))
+        if profile:
+            training_plan(profile, today, days, db_path, eaten=eaten, incomplete=bool(partial_count or legacy_count))
+        else:
+            profile_form(None, today, db_path, public_demo)
     else:
         diary_rhythm(today, db_path=db_path)
         day = st.date_input(tr("用餐日期", "Meal date"), value=today, max_value=today)

@@ -47,6 +47,26 @@ class HomeProgressTests(unittest.TestCase):
                 self.assertEqual(read.call_args.kwargs["quick"], "dinner")
                 auth.assert_not_called()
 
+    def test_photo_tab_reopens_capture_without_replacing_a_pending_meal(self):
+        draft = make_draft("text", "rice", {"white-rice": 80}, [])
+        save_meal(draft, portion_items(load_foods(), {"white-rice": 80}), db_path=self.path)
+        with patch("app.cloud_diary", return_value=self.path):
+            app = self.home()
+            app.session_state.phone_capture = True
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.button(key="back_to_day").label, "Back to today")
+            app.button(key="back_to_day").click().run()
+            self.assertTrue(any(b.key == "home_dinner" for b in app.button))
+            pending = make_draft("text", "rice", {"white-rice": 100}, [])
+            pending["status"] = "ready"
+            create_pending(pending, db_path=self.path)
+            app.session_state.phone_capture = True
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.subheader[0].value, "Meal to confirm")
+            self.assertNotIn("phone_capture", app.session_state)
+
     def test_incomplete_meal_shows_recorded_subtotal(self):
         draft = make_draft("photo", "", {"white-rice": 80}, [])
         draft["input"].update(partial_record=True, unmatched_foods=["unidentified main"])

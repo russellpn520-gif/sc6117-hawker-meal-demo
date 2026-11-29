@@ -10,7 +10,7 @@ from meals import SG_TIME, get_profile, has_pending
 
 
 _STYLE = Path(__file__).with_name("coach.css")
-_FACE = """<span class="mituan-face" aria-hidden="true"><i class="rice"><i class="band"></i>
+RICE_FACE = """<span class="mituan-face" aria-hidden="true"><i class="rice"><i class="band"></i>
 <i class="eyes"></i><i class="smile"></i><i class="cheeks"></i><i class="seaweed"></i></i>
 <i class="arm"></i><i class="feet"></i></span>"""
 _ACTIONS = {
@@ -215,7 +215,7 @@ def _panel(today, db_path, public_demo):
             _show_reply(state, today, db_path)
             return
         greeting = _greeting(today, db_path)
-        st.html(f'<div class="mituan-intro">{_FACE}<p>{greeting}</p></div>')
+        st.html(f'<div class="mituan-intro">{RICE_FACE}<p>{greeting}</p></div>')
         if state.pop("food_notice", False):
             st.info(tr("饮食偏好已更新。请再问一次，以便按新偏好和这次的预算规划。",
                        "Your food preferences changed. Ask again to plan with your new preferences and budget."))
@@ -258,10 +258,12 @@ def coach_entry(today, db_path, public_demo):
     st.html(_STYLE)
     with st.container(key="mituan_dock"):
         cloud_mark = ' class="mituan-cloud"' if public_demo else ""
-        st.html(f"<span{cloud_mark}>{_FACE}</span>")
+        st.html(f"<span{cloud_mark}>{RICE_FACE}</span>")
         if st.button(tr("问米团", "Ask Mituan"), key="mituan_launcher"):
             state["open"] = True
             state["dinner_only"] = False
+    if st.session_state.pop("open_mobile_coach", False):
+        state.update(open=True, dinner_only=False)
     if state["open"]:
         title = tr("补齐今天营养", "Close today’s gaps") if state.get("dinner_only") else tr("米团顾问", "Mituan, your coach")
         st.dialog(title, on_dismiss=_close)(_panel)(today, db_path, public_demo)

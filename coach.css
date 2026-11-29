@@ -114,16 +114,66 @@
 }
 .stMainBlockContainer:has(.st-key-mituan_dock) {padding-bottom:calc(5rem + var(--mituan-host-clearance) + env(safe-area-inset-bottom, 0px));}
 
-@media (max-width: 640px) {
+.st-key-phone_dock {display:none;}
+
+@media (max-width: 640px), (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
     :root:not(:has(.mituan-cloud)), :root:has(.streamlit-embedded .stAppHeader:empty) {
         --mituan-host-clearance: 0px; --mituan-dock-gap: .4rem;
     }
-    /* Keep the reading surface full height. Clearance is needed only at the end of the scroll. */
-    .stMain:has(.st-key-mituan_dock) {
-        scroll-padding-bottom: calc(52px + var(--mituan-host-clearance) + var(--mituan-dock-gap) + env(safe-area-inset-bottom, 0px));
+    .st-key-mituan_dock, [class*="st-key-diary_nav_"] {display:none;}
+    .st-key-phone_dock {
+        display:block; position:fixed; z-index:90;
+        bottom:calc(var(--mituan-host-clearance) + .45rem + env(safe-area-inset-bottom, 0px));
+        left:50%; transform:translateX(-50%);
+        width:min(27rem, calc(100% - 1.4rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))) !important;
     }
-    .st-key-mituan_dock .stButton button {min-height:44px; padding-inline:2.65rem .7rem;}
-    .st-key-mituan_dock .mituan-face {font-size:.64px;}
+    .meal-dock {
+        position:relative; display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+        box-sizing:border-box; padding:4px; border-radius:2rem; border:1px solid rgba(109,91,68,.22);
+        background:#fffdf8; box-shadow:inset 0 1px 0 white, 0 3px 16px rgba(58,44,24,.13);
+        touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    }
+    @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+        .meal-dock {
+            background:linear-gradient(160deg,rgba(255,255,255,.81),rgba(251,248,241,.69));
+            -webkit-backdrop-filter:blur(18px) saturate(145%);
+            backdrop-filter:blur(18px) saturate(145%);
+        }
+    }
+    .meal-dock button {
+        position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        gap:2px; min-width:0; min-height:48px; margin:0; padding:2px;
+        appearance:none; background:transparent; border:0; border-radius:1.6rem;
+        color:#474942; font:600 .76rem/1.1 system-ui,sans-serif; cursor:pointer;
+    }
+    .meal-dock button.is-lit {color:#813a1b;}
+    .meal-dock button:focus-visible {outline:2px solid #874221;outline-offset:-2px;}
+    .dock-icon {height:23px;display:grid;place-items:center;font:400 23px/1 "Material Symbols Rounded";
+        font-feature-settings:"liga";-webkit-font-smoothing:antialiased;}
+    .meal-dock .mituan-face {font-size:.44px;}
+    .dock-lens {
+        position:absolute; pointer-events:none; left:4px; top:4px; bottom:4px;
+        width:calc((100% - 8px) / 4); box-sizing:border-box; border-radius:1.7rem;
+        transform:translateX(calc(var(--slot,0) * 100%));
+        background:radial-gradient(ellipse at var(--glint,35%) 0%,rgba(255,255,255,.9),transparent 62%),
+                   linear-gradient(145deg,rgba(255,249,233,.94),rgba(236,180,145,.54));
+        border:1px solid rgba(175,103,58,.24);
+        box-shadow:inset 0 1px 1px #fff, inset 0 -1px 2px rgba(163,100,54,.13), 0 1px 3px rgba(90,65,34,.1);
+    }
+    @media (prefers-reduced-motion:no-preference) {
+        .dock-lens {transition:transform 240ms cubic-bezier(.2,.8,.23,1.1);}
+        .meal-dock.is-dragging .dock-lens {transition:none;scale:1 .94;}
+    }
+    @media (prefers-reduced-transparency:reduce) {
+        .meal-dock {background:#fffdf8;backdrop-filter:none;-webkit-backdrop-filter:none;}
+    }
+    .stMain:has(.st-key-phone_dock) {
+        scroll-padding-bottom:calc(4.6rem + var(--mituan-host-clearance) + env(safe-area-inset-bottom,0px));
+    }
+    .stMainBlockContainer:has(.st-key-phone_dock) {
+        padding-bottom:calc(4.6rem + var(--mituan-host-clearance) + env(safe-area-inset-bottom,0px));
+    }
+    body:has([role="dialog"]) .st-key-phone_dock {visibility:hidden;}
     [data-testid="stDialog"]:has(.st-key-mituan_panel) {
         align-items: flex-end;
         padding: 0 0 var(--mituan-host-clearance);

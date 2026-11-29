@@ -134,6 +134,7 @@ def profile_form(profile, today, db_path, public_demo):
     elif st.button(tr("先试试记餐", "Try logging a meal first")):
         st.session_state.edit_profile = False
         st.session_state.guest = True
+        st.session_state.section = "记餐"
         st.rerun()
 
 
