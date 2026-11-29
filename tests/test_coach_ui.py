@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
+from navigation_widget import choose_page
+
 from meals import planned_days, save_profile
 from planning import Profile
 
@@ -24,7 +26,9 @@ from datetime import date
 from pathlib import Path
 import streamlit as st
 from coach_ui import coach_entry
+from app import phone_navigation
 st.session_state.ui_lang = 'en'
+phone_navigation()
 coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
 """, default_timeout=15)
 
@@ -33,7 +37,7 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
         self.assertFalse(app.exception)
         self.assertIsNone(app.session_state.mituan_state.get("pending"))
         self.assertFalse(any(button.key == "mituan_quick_training" for button in app.button))
-        app.button(key="mituan_launcher").click().run()
+        choose_page(app, "coach")
         app.button(key="mituan_quick_training").click().run()
         app.button(key="mituan_follow_move").click().run()
         tomorrow = self.today + timedelta(days=1)
@@ -46,7 +50,7 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
 
     def test_free_question_needs_team_access_and_is_consumed_once(self):
         app = self.app.run()
-        app.button(key="mituan_launcher").click().run()
+        choose_page(app, "coach")
         with patch("photo_access.coach_api_key", return_value=""):
             app.text_input(key="mituan_question").input("Describe my workout")
             next(b for b in app.button if b.label == "Send question").click().run()
@@ -65,7 +69,7 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
 
     def test_groceries_only_follow_an_available_meal_and_keep_its_budget(self):
         app = self.app.run()
-        app.button(key="mituan_launcher").click().run()
+        choose_page(app, "coach")
         app.button(key="mituan_quick_dinner").click().run()
         self.assertFalse(any(b.key == "mituan_follow_shopping" for b in app.button))
         self.assertFalse(any(b.label == "Save food preferences" for b in app.button))

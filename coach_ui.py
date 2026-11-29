@@ -1,7 +1,6 @@
 """Mobile entry point for the team’s nutrition and training coach."""
 
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import streamlit as st
 
@@ -9,7 +8,6 @@ from i18n import tr
 from meals import SG_TIME, get_profile, has_pending
 
 
-_STYLE = Path(__file__).with_name("coach.css")
 RICE_FACE = """<span class="mituan-face" aria-hidden="true"><i class="rice"><i class="band"></i>
 <i class="eyes"></i><i class="smile"></i><i class="cheeks"></i><i class="seaweed"></i></i>
 <i class="arm"></i><i class="feet"></i></span>"""
@@ -255,13 +253,6 @@ def coach_entry(today, db_path, public_demo):
     if not state or state["diary"] != diary:
         state = dict(diary=diary, open=False, pending=None, preferences=False, turns=[])
         st.session_state.mituan_state = state
-    st.html(_STYLE)
-    with st.container(key="mituan_dock"):
-        cloud_mark = ' class="mituan-cloud"' if public_demo else ""
-        st.html(f"<span{cloud_mark}>{RICE_FACE}</span>")
-        if st.button(tr("问米团", "Ask Mituan"), key="mituan_launcher"):
-            state["open"] = True
-            state["dinner_only"] = False
     if st.session_state.pop("open_mobile_coach", False):
         state.update(open=True, dinner_only=False)
     if state["open"]:

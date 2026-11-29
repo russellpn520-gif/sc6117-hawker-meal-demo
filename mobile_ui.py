@@ -16,17 +16,30 @@ def apply_mobile_style():
     st.html("""
     <style>
       :root {
-        --meal-cta: #D96B38;
-        --meal-card: var(--st-secondary-background-color, light-dark(#fff, #272B29));
-        --meal-ink: var(--st-text-color, light-dark(#1B201E, #F6F5F1));
-        --meal-edge: light-dark(#E6E4DC, #4B4F4D);
-        --meal-soft: light-dark(#F3F2EE, #343937);
-        --meal-selected: #1B201E;
-        --meal-focus: #98613E;
+        --meal-ink: light-dark(#1A1F26, #EAF0F7);
+        --dock-ink: light-dark(#4C5663, #D3DCE8);
+        --glass-rail: light-dark(rgba(255,255,255,.54), rgba(32,42,57,.82));
+        --rail-edge: light-dark(rgba(255,255,255,.88), rgba(183,202,228,.26));
+        --glass-glint: light-dark(rgba(255,255,255,.98), rgba(206,221,244,.3));
+        --meal-card: light-dark(rgba(255,255,255,.62), rgba(33,43,58,.78));
+        --meal-edge: light-dark(rgba(255,255,255,.86), rgba(179,198,222,.22));
+        --meal-soft: light-dark(rgba(255,255,255,.68), rgba(50,62,79,.86));
+        --meal-selected: light-dark(#FFFFFF, #445267);
+        --meal-focus: light-dark(#A34722, #FFB391);
+        --meal-cta: linear-gradient(180deg,#F07B47 0%,#DF6530 100%);
+        --cta-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 6px 16px rgba(223,101,48,.25);
+      }
+      .stApp {
+        background-color:light-dark(#F3F5F9,#151C26);
+        background-image:
+          radial-gradient(ellipse at 96% 4%,light-dark(rgba(255,206,173,.48),rgba(165,92,60,.20)),transparent 54%),
+          radial-gradient(ellipse at 4% 2%,light-dark(rgba(190,224,255,.48),rgba(54,108,159,.24)),transparent 56%),
+          radial-gradient(ellipse at 96% 98%,light-dark(rgba(196,240,225,.42),rgba(52,118,102,.18)),transparent 54%),
+          radial-gradient(ellipse at 4% 98%,light-dark(rgba(226,212,255,.36),rgba(99,78,140,.22)),transparent 52%);
+        background-attachment:fixed;
       }
       .stMainBlockContainer {
-        max-width: 46rem;
-        padding-bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4rem));
+        max-width:46rem; padding-bottom:max(3.5rem,env(safe-area-inset-bottom,0px));
       }
       .stMain h1, .stMain h2, .stMain h3 {
         font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -77,27 +90,30 @@ def apply_mobile_style():
       [class*="st-key-review_row_"] .stButton button {width: 44px; min-height: 44px; padding: 0;
         border: 0; color: inherit; background: transparent; font-size: 1.2rem;}
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):not(:disabled) {
-        background:var(--meal-cta); border-color:var(--meal-cta); color:white;
+        background:var(--meal-cta); border:1px solid transparent; border-radius:1rem; color:white; box-shadow:var(--cta-shadow);
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]) p {
         font-size:1.18rem; font-weight:700;
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):hover:not(:disabled) {
-        background:#C45B2A; border-color:#C45B2A;
+        filter:brightness(.96);
       }
       :where(.stMain,[role="dialog"]) button[kind="secondary"] {
-        background:var(--meal-soft);border-color:light-dark(#D7D5CC,#565A57);color:var(--meal-ink);
+        background:var(--meal-soft);border-color:var(--meal-edge);color:var(--meal-ink);
       }
-      :is(.stMain,[role="dialog"]) [role="radiogroup"] button[aria-checked="true"],
-      .stMain .stButtonGroup [role="radiogroup"] [role="radio"][data-selected]:not([data-disabled]),
-      :is(.stMain,[role="dialog"]) [data-testid="stBaseButton-segmented_controlActive"] {
-        border-color: var(--meal-selected);
-        background: var(--meal-selected);
-        color: white;
+      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radiogroup"] {
+        width:fit-content;max-width:100%;padding:2px;gap:1px;border-radius:999px;
+        background:var(--glass-rail);border:1px solid var(--meal-edge);
+      }
+      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radio"] {
+        border:1px solid transparent;border-radius:999px;background:transparent;color:var(--dock-ink);
+      }
+      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radio"]:is([aria-checked="true"],[data-selected]):not(:disabled) {
+        background:var(--meal-selected);color:var(--meal-ink);border-radius:999px;
+        box-shadow:0 2px 6px rgba(15,23,42,.08);
       }
       .stMain .stMultiSelect [data-tag]:not([aria-disabled="true"]) {
-        background-color: var(--meal-selected);
-        color: #fff;
+        background:var(--meal-selected);color:var(--meal-ink);
       }
       .stMain :is(.stMultiSelect, .stSelectbox) [data-focus-within]:not([data-invalid]),
       .stMain .stTextInput [data-baseweb="input"]:focus-within {
@@ -117,9 +133,19 @@ def apply_mobile_style():
         outline: 3px solid var(--meal-focus);
         outline-offset: 2px;
       }
-      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {
-        background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1rem;
-        box-shadow:0 2px 10px rgba(18,22,20,.05);padding:.85rem;
+      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"],
+          [data-testid="stExpander"] > details) {
+        background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1.15rem;
+        -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+        box-shadow:inset 0 1px 1px var(--glass-glint),0 8px 24px rgba(15,23,42,.06);
+      }
+      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {padding:.85rem;}
+      @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+        :root {--glass-rail:var(--meal-selected);--meal-card:var(--meal-selected);}
+      }
+      @media (prefers-reduced-transparency:reduce) {
+        :root {--glass-rail:var(--meal-selected);--meal-card:var(--meal-selected);}
+        .stApp {background-image:none;}
       }
       .st-key-day_strip {gap:.35rem;}
       .st-key-training_header {flex-wrap:nowrap;justify-content:space-between;}
@@ -170,7 +196,7 @@ def apply_mobile_style():
       .meal-meter-line small {font-size: .78rem; color: inherit; opacity: .83;}
       .meal-track {
         height: 6px; margin-top: .3rem; border-radius: 1rem; overflow: hidden;
-        background: light-dark(rgba(27,32,30,.10),rgba(245,245,240,.16));
+        background: light-dark(rgba(15,23,42,.06),rgba(245,245,240,.16));
       }
       .meal-track span {display: block; height: 100%; border-radius: inherit; background: #D96B38;}
       .macro-meters > :nth-child(1) .meal-track span {background:#1E9B75;}
@@ -190,14 +216,28 @@ def apply_mobile_style():
       .st-key-home_after [data-testid="stText"] {
         font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
       }
-      :is(.st-key-day_strip, .st-key-mituan_panel) button[kind="tertiary"] {
-        min-height: 44px; padding: .4rem .75rem;
-        border: 1px solid rgba(106, 143, 113, .6);
-        border-radius: .65rem; background: rgba(113, 156, 110, .09);
-        color: inherit; font-weight: 550;
+      :is(.st-key-day_strip,.st-key-mituan_panel) button[kind="tertiary"] {
+        min-height:44px; padding:.35rem .7rem; border:1px solid var(--meal-edge); border-radius:999px;
+        background:var(--glass-rail); color:var(--dock-ink); font-weight:550;
       }
+      .st-key-day_strip .st-key-sync_health_done button {color:light-dark(#1E8E6E,#85DBBD);}
+      .energy-ledger {
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.25rem 0;padding:0 !important;
+        background:light-dark(rgba(255,255,255,.48),rgba(14,22,36,.35));border:1px solid var(--meal-edge);border-radius:.85rem;
+      }
+      .energy-source {font-size:.75rem;line-height:1.4;color:var(--dock-ink);}
+      .energy-source span {white-space:nowrap;}
+      .energy-ledger > div {min-width:0;padding:.44rem clamp(.25rem,1vw,.65rem);}
+      .energy-ledger > div + div {border-inline-start:1px solid light-dark(rgba(15,23,42,.09),rgba(220,234,255,.14));}
+      .energy-ledger dt,.energy-ledger small {display:block;font-size:.76rem;line-height:1.3;color:var(--dock-ink);}
+      .energy-ledger dd {margin:0;font-variant-numeric:tabular-nums;}
+      .energy-ledger strong {display:block;font-size:1.24rem;line-height:1.35;}
+      .energy-ledger .range {display:flex;flex-wrap:wrap;align-items:center;column-gap:.15em;font-size:.84rem;min-height:1.68rem;}
+      .energy-ledger .range span {white-space:nowrap;}
+      .energy-ledger .surplus strong {color:light-dark(#AB5125,#FFB28B);}
+      .energy-ledger .deficit strong {color:light-dark(#19775C,#83DABB);}
       @media (max-width: 640px) {
-        .stMainBlockContainer {padding: 4.2rem 1rem max(6rem, calc(env(safe-area-inset-bottom) + 5rem));}
+        .stMainBlockContainer {padding:4.2rem 1rem max(3.5rem, env(safe-area-inset-bottom,0px));}
         .streamlit-embedded .stAppHeader:empty {display:none;}
         .streamlit-embedded:has(.stAppHeader:empty) .stMainBlockContainer {padding-top:.65rem;}
         .stMainBlockContainer > [data-testid="stVerticalBlock"], .st-key-home_after {gap:.55rem;}

@@ -82,7 +82,10 @@ def test_diary_scope_next_meal_and_stale_move(tmp_path):
     assert higher["kcal"] > lower["kcal"] and higher["protein_g"] == lower["protein_g"]
     assert not move_workout(p, DAY, tomorrow, db_path=db, expected_targets=preview)
     sample, _ = start_practice(db, DAY)
-    assert get_health(DAY, db_path=sample) is None and get_profile(db_path=sample).goal == "recomp"
+    assert get_health(DAY, db_path=sample) is None
+    demo = get_profile(db_path=sample)
+    assert demo.goal == "recomp" and demo.sex == "male"
+    assert demo.resting_kcal[0] == demo.resting_kcal[1]
     sync_health(DAY, 0, None, "sample_watch", db_path=sample)
     assert get_health(DAY, db_path=db).active_kcal == 1120
     clear_diary(db_path=sample)
@@ -121,3 +124,40 @@ def test_shortcut_url_is_consumed_once(tmp_path, active, steps, valid):
         count = write.call_count
         app.run()
         assert write.call_count == count and get_health(DAY, db_path=db) == reading
+
+
+@pytest.mark.parametrize("sex,intake,partial,label,expected_class", [
+    ("male", 497, False, "Logged intake", "deficit"),
+    (None, 497, True, "Subtotal", "deficit"),
+    (None, 3200, False, "Logged intake", "surplus"),
+])
+def test_health_ledger_keeps_both_bounds_in_their_cell(sex, intake, partial, label, expected_class):
+    from xml.etree.ElementTree import fromstring
+
+    script = f"""
+from datetime import date
+from types import SimpleNamespace
+import streamlit as st
+from health_ui import energy_ledger
+from planning import day_plan, Profile
+st.session_state.ui_lang = "en"
+day = date(2026, 11, 28)
+profile = Profile(age=30, height_cm=170, weight_kg=70, activity="regular", sex={sex!r}, start=day)
+plan = day_plan(profile, day, set(), active_kcal=460)
+health = SimpleNamespace(active_kcal=460, steps=8600, source="sample_watch")
+energy_ledger(plan, {intake}, health, {partial})
+st.session_state.output = plan.output_kcal
+"""
+    app = AppTest.from_string(script).run()
+    assert not app.exception
+    ledger = fromstring(app.get("html")[0].proto.body)
+    assert [cell.findtext("dt") for cell in ledger] == [label, "Expenditure", "Balance"]
+    assert [cell.findtext("dd/small") for cell in ledger] == ["kcal"] * 3
+    low, high = app.session_state.output
+    bounds = ledger[2].find("dd/strong")
+    if sex is None:
+        assert [value.text for value in bounds] == [f"{intake-high:+,}", f"{intake-low:+,}"]
+    else:
+        assert bounds.text == f"{intake-low:+,}"
+    assert ledger[2].get("class") == expected_class
+    assert "8,600 steps" in app.get("html")[1].proto.body

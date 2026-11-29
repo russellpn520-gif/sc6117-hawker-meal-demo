@@ -9,6 +9,8 @@ import httpx
 from langchain_openai import ChatOpenAI
 from streamlit.testing.v1 import AppTest
 
+from navigation_widget import choose_page
+
 from label_scan import check_energy_unit, empty_label, intake_units, label_item, read_label
 from meals import SG_TIME, create_pending, get_pending, list_meals, make_draft
 
@@ -106,6 +108,6 @@ class LabelTests(unittest.TestCase):
                 record, = list_meals(datetime.now(SG_TIME).date(), db_path=path)
                 self.assertAlmostEqual(record["totals"]["kcal"], 62.5)
                 self.assertIsNone(get_pending(draft["id"], db_path=path))
-                next(b for b in app.get("button_group") if b.key.startswith("diary_nav_")).set_value("日记").run()
+                choose_page(app, "diary")
                 self.assertFalse(app.exception)
                 self.assertTrue(any("125 ml" in t.value.lower() for t in app.markdown))

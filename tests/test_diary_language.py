@@ -1,9 +1,12 @@
-import unittest
+import json
 import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
+
+from navigation_widget import choose_page, navigation_widget
 
 
 class DiaryLanguageTests(unittest.TestCase):
@@ -55,17 +58,17 @@ if result:
                 next(b for b in app.button if b.label == "Find foods and create draft").click().run()
                 next(b for b in app.button if b.label == "✓ Looks good · Log meal").click().run()
                 self.assertTrue(any("Meal added to diary" in m.value for m in app.markdown))
-                next(w for w in app.get("button_group") if w.key.startswith("diary_nav_")).set_value("日记").run()
+                choose_page(app, "diary")
                 self.assertEqual(app.date_input[0].label, "Meal date")
                 self.assertTrue(any("rice" in e.label.lower() for e in app.expander))
                 next(w for w in app.get("button_group") if w.key == "ui_language_control").set_value("zh").run()
                 self.assertFalse(app.exception)
                 self.assertEqual(app.date_input[0].label, "用餐日期")
                 self.assertTrue(any("白饭" in e.label for e in app.expander))
-                nav = next(w for w in app.get("button_group") if w.key.startswith("diary_nav_"))
-                self.assertEqual(nav.value, "日记")
-                self.assertEqual(list(nav.proto.default), [1])
+                nav = json.loads(navigation_widget(app).json)
+                self.assertEqual(nav["active"], "diary")
+                self.assertEqual(nav["labels"][1], "日记")
                 next(w for w in app.get("button_group") if w.key == "ui_language_control").set_value("en").run()
-                nav = next(w for w in app.get("button_group") if w.key.startswith("diary_nav_"))
-                self.assertEqual(nav.value, "日记")
-                self.assertEqual(list(nav.proto.default), [1])
+                nav = json.loads(navigation_widget(app).json)
+                self.assertEqual(nav["active"], "diary")
+                self.assertEqual(nav["labels"][1], "Diary")

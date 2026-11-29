@@ -5,7 +5,7 @@ import streamlit as st
 
 from i18n import tr
 from meals import clear_health, sync_health
-from planning import CARDIO, span
+from planning import CARDIO
 
 
 SYNC_KEYS = ("health_active", "health_steps")
@@ -65,28 +65,47 @@ def _sync_panel(day, db_path, health):
 
 def sync_button(day, db_path, health):
     label = tr("✓ 已同步健康", "✓ Health synced") if health else tr("↻ 同步健康数据", "↻ Sync health")
-    if st.button(label, key="sync_health", type="tertiary"):
+    if st.button(label, key="sync_health_done" if health else "sync_health", type="tertiary"):
         st.dialog(tr("获取个人健康数据", "Sync personal health data"))(_sync_panel)(day, db_path, health)
+
+
+def _ledger_cell(label, low, high, *, signed=False):
+    def value(n):
+        return f"{n:+,d}" if signed else f"{n:,d}"
+
+    if low == high:
+        numbers = f"<strong>{value(low)}</strong>"
+    else:
+        numbers = f'<strong class="range"><span>{value(low)}</span>–<span>{value(high)}</span></strong>'
+    tone = ""
+    if signed:
+        tone = "surplus" if low > 0 else "deficit" if high < 0 else ""
+    return f'<div class="{tone}"><dt>{label}</dt><dd>{numbers}<small>kcal</small></dd></div>'
 
 
 def energy_ledger(plan, eaten, health, partial):
     if not health:
         return
-    activity = tr(f"活动 {health.active_kcal:g} kcal", f"{health.active_kcal:g} active kcal")
+    activity = [tr(f"活动 {health.active_kcal:g} kcal", f"{health.active_kcal:g} active kcal")]
     if health.steps is not None:
-        activity += tr(f" · {health.steps:,} 步", f" · {health.steps:,} steps")
+        activity.append(tr(f"{health.steps:,} 步", f"{health.steps:,} steps"))
     if not plan or plan.output_kcal is None:
-        st.caption(activity + tr(" · 建立个人计划后可估算总输出。", " · Create a personal plan to estimate expenditure."))
+        st.caption(" · ".join(activity) + tr(" · 建立个人计划后可估算总输出。", " · Create a personal plan to estimate expenditure."))
         return
     lo, hi = plan.output_kcal
     intake = round(eaten)
-    balance = f"{intake - hi:+d}" if lo == hi else f"{intake - hi:+d} … {intake - lo:+d}"
     intake_label = tr("已记小计", "Subtotal") if partial else tr("已记摄入", "Logged intake")
-    st.markdown(f"**{intake_label} {intake} − " + tr("输出 ", "output ") + span((lo, hi)) +
-                tr(" = 差值 ", " = balance ") + f"{balance} kcal**")
+    cells = (_ledger_cell(intake_label, intake, intake),
+             _ledger_cell(tr("今日输出", "Expenditure"), lo, hi),
+             _ledger_cell(tr("当前差值", "Balance"), intake - hi, intake - lo, signed=True))
+    title = tr("能量收支", "Energy balance")
+    st.html(f'<dl class="energy-ledger" aria-label="{title}">{"".join(cells)}</dl>')
     source = tr("示例手表", "Sample watch") if health.source == "sample_watch" else "Apple Health"
-    st.caption(source + tr(f" · 全天基础代谢 {span(plan.bmr)} kcal + 截至同步时的",
-                           f" · Full-day BMR {span(plan.bmr)} kcal + activity so far · ") + activity)
+    low_bmr, high_bmr = map(round, plan.bmr)
+    bmr = f"{low_bmr:,}" if low_bmr == high_bmr else f"{low_bmr:,}–{high_bmr:,}"
+    basis = tr(f"全天基础代谢 {bmr}", f"24h BMR {bmr}")
+    readings = " · ".join(f"<span>{text}</span>" for text in activity)
+    st.html(f'<p class="energy-source"><span>{source}</span> · <span>{basis}</span> + {readings}</p>')
     if partial:
         return
     if plan.maintenance:

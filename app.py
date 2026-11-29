@@ -65,6 +65,7 @@ def phone_navigation():
     phone_nav(key="phone_dock", data={"active": active, "labels": [tr(*pair) for pair in PHONE_LABELS],
                                       "navLabel": tr("主导航", "Main navigation")},
               on_navigate_change=_phone_navigate)
+    return PHONE_SECTIONS[active]
 
 
 def capture_meal(db_path, public_demo):
@@ -358,35 +359,15 @@ def pending_review(pending, db_path, public_demo):
     review_pending(docs[chosen], db_path, public_demo)
 
 
-def _choose_section(control, sections):
-    chosen = st.session_state.get(control)
-    if chosen in sections:
-        st.session_state.section = chosen
-
-
-def navigation(has_plan):
-    current = st.session_state.get("section", "记餐")
-    sections = list(PHONE_SECTIONS.values()) if has_plan or current == "训练安排" else ["记餐", "日记"]
-    if current not in sections:
-        current = "记餐"
-    st.session_state.section = current
-    titles = {"记餐": tr("记餐", "Log"), "日记": tr("日记", "Diary"), "训练安排": tr("训练安排", "Training")}
-    # The browser serializes translated labels. Remount with an explicit
-    # default when the route or language changes, including shortcut jumps.
-    control = f"diary_nav_{st.session_state.ui_lang}_{current}"
-    st.segmented_control(tr("打开", "Navigate"), sections, format_func=titles.__getitem__,
-                         default=current, required=True, key=control, label_visibility="collapsed",
-                         on_change=_choose_section, args=(control, sections))
-    return current
-
-
 def main(*, public_demo=False):
     st.set_page_config(page_title="Meal Diary · 食阁记餐", page_icon="🍚", layout="centered")
     apply_mobile_style()
+    st.html(ROOT / "coach.css")
     with st.container(key="meal_header", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
         title = st.empty()
         language_switch()
         title.title(tr("食阁记餐", "Meal Diary"))
+    section = phone_navigation()
     db_path = cloud_diary() if public_demo else None
     today = datetime.now(SG_TIME).date()
     # A fresh tab resumes the URL. In a running tab a delayed iframe URL
@@ -408,7 +389,6 @@ def main(*, public_demo=False):
             st.toast(notice)
         else:
             st.info(notice)
-    phone_navigation()
     if st.session_state.get("edit_profile"):
         profile_form(profile, today, db_path, public_demo)
         coach_entry(today, db_path, public_demo)
@@ -417,7 +397,6 @@ def main(*, public_demo=False):
     eaten = total_nutrients([r["totals"] for r in records])
     days = calendar_for_view(profile, today, db_path) if profile else ()
     plan = day_plan(profile, today, days, active_kcal=health.active_kcal if health else None) if profile else None
-    section = navigation(bool(profile))
     if practice:
         st.caption(tr("示例日记", "Practice diary"))
     if st.session_state.get("device_storage_blocked"):

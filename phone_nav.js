@@ -6,6 +6,20 @@ export default function ({parentElement, data, setTriggerValue}) {
   const listen = (name, handler) => nav.addEventListener(name, handler, {signal: events.signal});
   const clamp = slot => Math.min(buttons.length - 1, Math.max(0, slot));
 
+  // Cloud, embedded and standalone views reserve different amounts of header space.
+  const main = nav.closest(".stMain");
+  const header = document.querySelector(".stAppHeader");
+  const syncHeader = () => {
+    if (main && header) {
+      const overlap = Math.max(0, header.getBoundingClientRect().bottom - main.getBoundingClientRect().top);
+      main.style.setProperty("--meal-header-overlap", overlap + "px");
+    }
+  };
+  const headerSize = new ResizeObserver(syncHeader);
+  if (header) headerSize.observe(header);
+  if (main) headerSize.observe(main);
+  syncHeader();
+
   nav.setAttribute("aria-label", data.navLabel);
   buttons.forEach((button, i) => {
     button.querySelector(".dock-label").textContent = data.labels[i];
@@ -57,7 +71,6 @@ export default function ({parentElement, data, setTriggerValue}) {
       nav.classList.add("is-dragging");
     }
     const shift = dx / touch.width;
-    nav.style.setProperty("--glint", Math.min(80, Math.max(20, 45 + shift * 22)) + "%");
     paint(clamp(touch.index + shift));
   });
   listen("pointerup", e => {
@@ -94,5 +107,5 @@ export default function ({parentElement, data, setTriggerValue}) {
       (index + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) % buttons.length;
     buttons[next].focus();
   });
-  return () => events.abort();
+  return () => { events.abort(); headerSize.disconnect(); };
 }
