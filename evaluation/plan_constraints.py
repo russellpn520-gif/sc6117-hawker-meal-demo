@@ -9,6 +9,8 @@ from pathlib import Path
 import sys
 import unittest
 
+from evaluation.body_constraints import modern_schedules, nutrition_and_health
+from evaluation.radar_constraints import radar_constraints
 from nutrition_coach import plan_dinner
 from planning import ACTIVITIES, Profile, TrainingPreferences
 from training_coach import _session
@@ -84,7 +86,10 @@ def main():
             assert plan is None
             withheld += 1
     print(json.dumps({"synthetic_schedule_profiles": 127 * 4 * 2 * 3, **longitudinal(),
-                      "eligible_dinners_served": served, "infeasible_dinners_withheld": withheld},
+                      "eligible_dinners_served": served, "infeasible_dinners_withheld": withheld,
+                      "dinner_cases_checked": served + withheld,
+                      "modern_training": modern_schedules(), "nutrition_and_health": nutrition_and_health(),
+                      "nearby_radar": radar_constraints()},
                      indent=2))
 
 

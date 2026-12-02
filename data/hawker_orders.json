@@ -186,6 +186,7 @@
     },
     {
       "id": "ntu-fishballs",
+      "halal_source": "https://www.ntu.edu.sg/life-at-ntu/leisure-and-dining/general-directory?page=2",
       "venue": "ntuplaza",
       "source": "encik",
       "stall": ["Encik Tan 面档", "Encik Tan noodle counter"],
@@ -197,7 +198,7 @@
         "fishball-noodles": 550
       },
       "treat_friendly": false,
-      "diets": [],
+      "diets": ["halal"],
       "ingredients": ["fish", "oil"],
       "ingredients_known": false,
       "allergens": [
@@ -233,6 +234,7 @@
     },
     {
       "id": "ntu-veg-sub",
+      "halal_source": "https://www.ntu.edu.sg/life-at-ntu/leisure-and-dining/general-directory?page=6",
       "venue": "ntuplaza",
       "source": "subway",
       "stall": ["Subway 三明治档", "Subway sandwich counter"],
@@ -244,7 +246,7 @@
         "fdc-2709134": 154
       },
       "treat_friendly": false,
-      "diets": ["vegetarian", "pescatarian"],
+      "diets": ["halal", "vegetarian", "pescatarian"],
       "ingredients": [
         "greens",
         "cucumber",

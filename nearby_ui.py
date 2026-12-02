@@ -88,7 +88,7 @@ def _distance(metres):
     return tr(f"约 {metres / 1000:.1f} 公里", f"~{metres / 1000:.1f} km")
 
 
-def _show_card(card, request_id, today, db_path):
+def _show_card(card, request_id, today, db_path, cap):
     with st.container(key=f"hawker_card_{card['id']}", border=True, gap="xsmall"):
         centre, dish, stall, order, note, reason = (escape(tr(*card[k])) for k in ("centre", "dish", "stall", "order", "note", "reason"))
         totals = card["totals"]
@@ -100,23 +100,28 @@ def _show_card(card, request_id, today, db_path):
         <blockquote aria-label="{tr("点单口令", "Order at the stall")}">“{order}”</blockquote>
         <p class="hawker-nutrition">{nutrition}</p><p class="hawker-reason">{reason}</p>
         <p class="hawker-note">{stall} · {note}</p></div>''')
+        if cap is not None:
+            price = card["menu_cents"] / 100
+            st.caption(tr(f"线上菜单 S${price:.2f} · 到店以档口菜单为准", f"Online menu S${price:.2f} · Check the stall price"))
         side_key = show_booster(card.get("booster"), totals, request_id)
         with st.container(key=f"hawker_actions_{card['id']}", horizontal=True, gap="xsmall"):
             st.link_button(tr("Google Maps 怎么走", "Google Maps directions"), card["maps_url"], width="stretch")
             if st.button(tr("就吃这个", "Add to meal draft"), key=f"radar_add_{request_id}", type="primary", width="stretch"):
                 try:
-                    return add_nearby_draft(db_path, card["id"], today, draft_id=request_id, side_key=side_key,
+                    return add_nearby_draft(db_path, card["id"], today, draft_id=request_id, side_key=side_key, budget_limit=cap,
                                             evening=datetime.now(SG_TIME).hour >= 17)
                 except ValueError as exc:
                     if str(exc) != "unavailable":
                         raise
-                    st.info(tr("这份搭配已不符合当前偏好或休业安排，请重新选。", "This order no longer fits your preferences or the closure schedule. Choose another."))
+                    st.info(tr("这份搭配已不符合当前偏好、预算或营业安排，请重新选。", "This order no longer fits your preferences, budget or the opening schedule. Choose another."))
         with st.expander(tr("参考份量与来源", "Portions and sources")):
             st.caption(tr(f"主餐碳水 {totals['carb_g']:.1f}\u00a0g · 脂肪 {totals['fat_g']:.1f}\u00a0g",
                           f"Main · carbs {totals['carb_g']:.1f}\u00a0g · fat {totals['fat_g']:.1f}\u00a0g"))
             for item in card["items"]:
                 name = food_name(load_foods()[item["food_id"]])
                 st.markdown(f"[{name} · {item['confirmed_g']}\u00a0g]({item['source_url']})")
+            if card["halal_source"]:
+                st.markdown(f"[{tr('清真认证 · 校方档口目录', 'Halal certification · Campus directory')}]({card['halal_source']})")
             if card["centre_url"] == card["venue_url"]:
                 st.markdown(f"[{tr('场所与档口资料', 'Venue and stall information')}]({card['centre_url']})")
             else:
@@ -147,14 +152,13 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None, controls=
         known_balance = rows and plan and not partial
         remaining_kcal = max(0, plan.kcal[0] - eaten["kcal"]) if known_balance else None
         remaining_protein = max(0, plan.protein_g - eaten["protein_g"]) if known_balance else None
-        limits = [x for x in (prefs.budget_cents if prefs else None, budget_cents(budget_sgd)) if x is not None]
+        cap = min((x for x in (prefs.budget_cents if prefs else None, budget_cents(budget_sgd)) if x is not None), default=None)
         options = recommend_nearby(coords, today, preferences=prefs, remaining_kcal=remaining_kcal,
                                    remaining_protein=remaining_protein, training=bool(plan and plan.training),
-                                   page=radar.get("page", 0), target=target, budget_limit=min(limits, default=None),
+                                   page=radar.get("page", 0), target=target, budget_limit=cap,
                                    evening=datetime.now(SG_TIME).hour >= 17)
-        if limits:
-            cap = min(limits) / 100
-            controls.caption(tr(f"预算 S${cap:.2f}，点单时请看档口菜单。", f"Budget S${cap:.2f}. Check the price at the stall."))
+        if cap is not None:
+            controls.caption(tr(f"预算 S${cap / 100:.2f}，点单时请看档口菜单。", f"Budget S${cap / 100:.2f}. Check the price at the stall."))
         if prefs and prefs.allergies:
             allergens = tr("、", ", ").join(tr(*ALLERGENS[a]) for a in prefs.allergies)
             st.write(tr(f"已按你的过敏信息筛选。请向档主确认{allergens}及共用厨具。", f"Filtered for your allergies. Ask the stall about {allergens} and shared equipment."))
@@ -165,6 +169,8 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None, controls=
             controls.caption(tr(f"该日期超出本地清洗表，出发前请查看 [NEA 官方安排]({NEA_URL})。",
                           f"This date is outside the saved schedule. Check [NEA cleaning dates]({NEA_URL}) before heading out."))
         if not options["cards"]:
+            if cap is not None:
+                st.caption(tr("设定预算后，仅显示有菜单价格且在预算内的主餐。", "With a budget, only meals with a listed price within your limit are shown."))
             radius = SEARCH_RADIUS_M / 1000
             st.write(tr(f"这里 {radius:g} 公里内，收录的档口暂时没有符合条件的餐食。可以换个地标，或查看上方饮食偏好。",
                         f"No matching meal among the listed stalls within {radius:g} km. Try another landmark or review your preferences above."))
@@ -172,7 +178,7 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None, controls=
         for card in options["cards"]:
             if card["id"] not in keys:
                 keys[card["id"]] = str(uuid4())
-            created = _show_card(card, keys[card["id"]], today, db_path)
+            created = _show_card(card, keys[card["id"]], today, db_path, cap)
             if created:
                 return created
         if options["total"] > 3:

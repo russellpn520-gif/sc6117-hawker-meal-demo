@@ -43,7 +43,7 @@ def review_label(draft, db_path):
                       "This label column is for the prepared product. Enter the amount consumed after preparation."))
     with st.expander(tr("修改标签数值", "Edit label values"), expanded=not _complete(label)):
         label["product_name"] = st.text_input(tr("食品名称（选填）", "Food name (optional)"),
-                                              value=label.get("product_name") or "", max_chars=100, key=prefix+"-name")
+                                              autocomplete="off", value=label.get("product_name") or "", max_chars=100, key=prefix+"-name")
         options = [None, "100g", "100ml", "serving", "package"]
         basis_labels = {key: _basis_text(key) for key in options}
         label["basis"] = st.selectbox(tr("标签数值对应", "Label values apply to"), options,

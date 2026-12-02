@@ -220,7 +220,7 @@ def _panel(today, db_path, public_demo):
                     _ask(state, "", today, db_path, quick=action)
         if not practice:
             with st.form("mituan_ask", clear_on_submit=True, border=False):
-                question = st.text_input(tr("问米团", "Ask Mituan"), key="mituan_question", max_chars=600,
+                question = st.text_input(tr("问米团", "Ask Mituan"), autocomplete="off", key="mituan_question", max_chars=600,
                                          help=tr("最多 600 字。输入的问题及近期提问会发送给 OpenAI。快捷问题不消耗 API 额度。",
                                                  "Up to 600 characters. Typed questions and recent questions go to OpenAI. Quick actions use no API credits."),
                                          placeholder=tr("问问饮食或训练", "Ask about a meal or workout"))

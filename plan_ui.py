@@ -61,10 +61,10 @@ def month_day(day):
 
 
 def profile_form(profile, today, db_path, public_demo):
-    st.subheader(tr("调整个人计划", "Edit your plan") if profile else tr("先认识一下你", "Your personal plan"))
+    st.header(tr("调整个人计划", "Edit your plan") if profile else tr("先认识一下你", "Your personal plan"))
     with st.form("personal_plan"):
         nickname = st.text_input(tr("怎么称呼你？（选填）", "What should we call you? (optional)"),
-                                 key="plan_nickname", value=profile.nickname if profile else "",
+                                 autocomplete="nickname", key="plan_nickname", value=profile.nickname if profile else "",
                                  max_chars=24, placeholder=tr("昵称", "Nickname"))
         with st.container(key="body_measurements"):
             a, b, c = st.columns(3, gap="small")
@@ -235,14 +235,14 @@ def _training_log_ui(profile, day, today, session, existing, db_path):
                 key = ex["id"]
                 saved = existing.get("actuals", {}).get(key, [])
                 reps = st.text_input(ex["name"] + tr(" · 每组次数", " · reps per set"),
-                                     value=", ".join(str(s["reps"]) for s in saved), placeholder="8, 7",
+                                     autocomplete="off", value=", ".join(str(s["reps"]) for s in saved), placeholder="8, 7",
                                      max_chars=100)
                 loads = ""
                 if key in WEIGHTED:
                     load_label = tr("每只哑铃重量（kg，每组一个数或共用一个数）",
                                              "Weight per dumbbell (kg, one value or one per set)") if key == "curl" else tr("每组使用重量（kg）", "Load per set (kg)")
                     loads = st.text_input(ex["name"] + " · " + load_label,
-                                          value=", ".join(f"{s['kg']:g}" for s in saved), placeholder=tr("例如 20", "e.g. 20"), max_chars=100,
+                                          autocomplete="off", value=", ".join(f"{s['kg']:g}" for s in saved), placeholder=tr("例如 20", "e.g. 20"), max_chars=100,
                                           key=f"log-kg-{day}-{key}")
                 entries[key] = (reps, loads)
         if st.form_submit_button(tr("保存训练记录", "Save workout log"), type="primary"):
@@ -467,7 +467,7 @@ def training_plan(profile, today, days, db_path, *, eaten=None, incomplete=False
     day = st.session_state.selected_day
     logs = {r["date"]: r for r in read_logs(monday, today + timedelta(days=13), db_path=db_path)}
     with st.container(horizontal=True, vertical_alignment="center", key="training_header"):
-        st.subheader(tr("训练安排", "Training schedule"))
+        st.header(tr("训练安排", "Training schedule"))
         settings_clicked = st.button(tr("⚙ 课表设置", "⚙ Schedule settings"), key="calendar_settings")
     setup = st.session_state.pop("edit_training_setup", False) or settings_clicked
     if not profile.training and not st.session_state.get("offered_training_setup"):

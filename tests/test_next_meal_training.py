@@ -210,7 +210,8 @@ def test_four_day_week_uses_goal_factors_and_budget_uses_price_evidence():
     def ids(cap):
         return [c["id"] for pg in range(4) for c in recommend_nearby(
             where, MON, target=target, training=True, remaining_kcal=1300, budget_limit=cap, page=pg)["cards"]]
-    assert ids(500).index("nus-utown-wagyu") >= ids(3000).index("nus-utown-wagyu")
+    assert ids(500) == []
+    assert set(ids(2290)) == set(ids(3000)) == {"nus-utown-wagyu"}
 
 
 def test_shopping_list_keeps_checked_side_and_rechecks_allergies(tmp_path):

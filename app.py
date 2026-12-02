@@ -118,7 +118,7 @@ def capture_meal(db_path, public_demo):
 def text_entry(db_path, draft=None):
     key = draft["id"] if draft else "new"
     with st.form(f"by-name-{key}", clear_on_submit=True):
-        name = st.text_input(tr("这餐吃了什么？", "What did you eat?"), placeholder=tr("例如 白饭、鸡蛋", "e.g. white rice, boiled egg"), max_chars=400)
+        name = st.text_input(tr("这餐吃了什么？", "What did you eat?"), autocomplete="off", placeholder=tr("例如 白饭、鸡蛋", "e.g. white rice, boiled egg"), max_chars=400)
         submitted = st.form_submit_button(tr("查找并加入草稿", "Find foods and create draft"), width="stretch")
     if submitted and name.strip():
         matched = match_text(name.strip(), load_foods())
@@ -292,14 +292,14 @@ def home(db_path, public_demo, today, profile, plan, eaten, records, partial_cou
     pending = list_pending(db_path=db_path)
     if st.session_state.get("phone_capture"):
         if records and not pending and not st.session_state.get("practice_mode") and not st.session_state.get("retaking"):
-            st.subheader(tr("记录一餐", "Log a meal"))
+            st.header(tr("记录一餐", "Log a meal"))
             meal_entry(db_path, public_demo)
             st.button(tr("返回今日进度", "Back to today"), key="back_to_day",
                       on_click=st.session_state.pop, args=("phone_capture", None))
             return
         st.session_state.pop("phone_capture", None)
     if st.session_state.get("retaking"):
-        st.subheader(tr("重新拍这餐", "Retake meal photo"))
+        st.header(tr("重新拍这餐", "Retake meal photo"))
         meal_entry(db_path, public_demo)
         st.button(tr("取消重拍", "Cancel retake"), key="cancel_retake",
                   on_click=st.session_state.pop, args=("retaking", None))
@@ -336,7 +336,7 @@ def home(db_path, public_demo, today, profile, plan, eaten, records, partial_cou
             meal_entry(db_path, public_demo)
     else:
         with st.container(key="home_before"):
-            st.subheader(tr("记录一餐", "Log a meal"))
+            st.header(tr("记录一餐", "Log a meal"))
             meal_entry(db_path, public_demo)
         day_strip(today, plan, eaten, 0, db_path=db_path, health=health)
     if not profile and st.button(tr("建立个人计划", "Create a personal plan"), width="stretch"):
@@ -346,7 +346,7 @@ def home(db_path, public_demo, today, profile, plan, eaten, records, partial_cou
 
 def pending_review(pending, db_path, public_demo):
     count = len(pending)
-    st.subheader(tr("待确认的餐", "Meal to confirm") if count == 1
+    st.header(tr("待确认的餐", "Meal to confirm") if count == 1
                  else tr(f"{count} 餐待确认", f"{count} meals to confirm"))
     docs = {d["id"]: d for d in pending}
     chosen = st.session_state.get("active_draft")

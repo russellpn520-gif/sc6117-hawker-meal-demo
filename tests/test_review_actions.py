@@ -87,11 +87,11 @@ def test_retake_opens_capture_even_with_another_draft_and_a_saved_meal(tmp_path)
         app.run()
         app.button(key="retake-" + photo["id"]).click().run()
         assert not app.exception
-        assert app.subheader[0].value == "Retake meal photo"
+        assert app.header[0].value == "Retake meal photo"
         assert get_pending(photo["id"], db_path=db) is None
         assert get_pending(other["id"], db_path=db) is not None
         app.button(key="cancel_retake").click().run()
-        assert app.subheader[0].value == "Meal to confirm"
+        assert app.header[0].value == "Meal to confirm"
 
 
 def test_legacy_cup_can_be_removed_and_restored_like_any_food(tmp_path):

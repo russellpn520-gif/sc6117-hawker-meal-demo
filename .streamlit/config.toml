@@ -2,7 +2,7 @@
 base = "light"
 
 [theme.light]
-primaryColor = "#DF6530"
+primaryColor = "#C44E1C"
 linkColor = "#904321"
 redColor = "#986623"
 backgroundColor = "#F3F5F9"

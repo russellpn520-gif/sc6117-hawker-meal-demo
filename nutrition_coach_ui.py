@@ -25,7 +25,7 @@ def nutrition_preferences(db_path, *, key="food_preferences"):
                                format_func=lambda k: INGREDIENTS[k].names[lang_index], default=list(prefs.avoid) if prefs else [],
                                key=f"{key}-avoid", placeholder=tr("选择食材", "Choose ingredients"))
         other = st.text_input(tr("其他过敏或忌口（可选）", "Other allergies or dietary restrictions (optional)"),
-                              value=prefs.other_restriction if prefs else "", max_chars=200, key=f"{key}-other")
+                              autocomplete="off", value=prefs.other_restriction if prefs else "", max_chars=200, key=f"{key}-other")
         submitted = st.form_submit_button(tr("保存饮食偏好", "Save food preferences"))
     if submitted:
         if "none" in allergies and len(allergies) != 1:

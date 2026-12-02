@@ -27,8 +27,9 @@ def apply_mobile_style():
         --meal-selected: light-dark(#FFFFFF, #445267);
         --meal-focus: light-dark(#A34722, #FFB391);
         --meal-font: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-        --meal-cta: linear-gradient(180deg,#C44F21,#B44A21);
-        --cta-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 3px 9px rgba(150,67,29,.16);
+        --meal-cta: linear-gradient(180deg,#C7511E 0%,#B34315 100%);
+        --meal-cta-hover: linear-gradient(180deg,#B54718 0%,#9E3910 100%);
+        --cta-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 3px 9px rgba(150,67,29,.16);
       }
       .stApp {
         background-color:light-dark(#F3F5F9,#151C26);
@@ -58,7 +59,7 @@ def apply_mobile_style():
         line-height: 1.3;
       }
       .stMain h1 {font-size: clamp(1.75rem, 5vw, 2.3rem);}
-      .stMain h2 {font-size: 1.42rem;}
+      .stMain h2 {font-size: 1.3rem;}
       .stMain h3 {font-size: 1.18rem;}
       .st-key-meal_header {flex-wrap: nowrap; gap: .5rem;}
       .st-key-meal_header .st-key-language_cache {display: none;}
@@ -126,7 +127,7 @@ def apply_mobile_style():
         font-size:1rem; font-weight:650;line-height:1.35;
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):hover:not(:disabled) {
-        filter:brightness(.96);
+        background:var(--meal-cta-hover);
       }
       :where(.stMain,[role="dialog"]) button[kind="secondary"] {
         background:var(--meal-soft);border-color:var(--meal-edge);color:var(--meal-ink);
@@ -212,20 +213,20 @@ def apply_mobile_style():
       }
       .st-key-day_strip {gap:.35rem;}
       .st-key-training_header {flex-wrap:nowrap;justify-content:space-between;}
-      .st-key-training_header h3,.focus-heading h3 {margin:0;padding:0;}
+      .st-key-training_header h2,.focus-heading h3 {margin:0;padding:0;}
       .st-key-training_header .stElementContainer:has(.stButton) {flex:0 0 auto;}
       .st-key-training_calendar {padding:.65rem .45rem;gap:.35rem;}
       .cal-weekdays,[class*="st-key-cal_week_"] {display:grid !important;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;}
       .cal-weekdays {text-align:center;font-size:.72rem;font-weight:600;}
       [class*="st-key-cal_day_"] {min-width:0 !important;width:100% !important;}
       [class*="st-key-cal_day_"] button {width:100%;min-height:54px;padding:3px 0;border:1px solid transparent;
-        background:color-mix(in srgb,var(--day-tone) 12%,var(--meal-card));color:var(--meal-ink);border-radius:.55rem;}
+        background:color-mix(in oklab,var(--day-tone) 12%,var(--meal-card));color:var(--meal-ink);border-radius:.55rem;}
       [class*="st-key-cal_day_"] button p {font-size:.69rem;line-height:1.15;white-space:normal;}
       [class*="st-key-cal_day_"] button em {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
         white-space:nowrap;clip-path:inset(50%);}
       [class*="st-key-cal_day_"] button strong {font-size:.95rem;font-variant-numeric:tabular-nums;}
       [class*="st-key-cal_day_"][class*="_today"] button {border-color:var(--meal-ink);}
-      [class*="st-key-cal_day_"][class*="_selected"] button {background:color-mix(in srgb,var(--day-tone) 76%,#14201B);color:#FFFFFF;}
+      [class*="st-key-cal_day_"][class*="_selected"] button {background:color-mix(in oklab,var(--day-tone) 76%,#14201B);color:#FFFFFF;}
       [class*="st-key-cal_day_"][class*="_strength"],.focus-badge.strength {--day-tone:#D96B38;}
       [class*="st-key-cal_day_"][class*="_cardio"],.focus-badge.cardio {--day-tone:#2E7CF6;}
       [class*="st-key-cal_day_"][class*="_done"] {--day-tone:#1E9B75;}
@@ -233,7 +234,7 @@ def apply_mobile_style():
       .focus-badge.recovery {--day-tone:#8566E3;}
       .focus-heading {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .65rem;}
       .focus-badge {padding:.25rem .55rem;border-radius:.6rem;font-size:.83rem;font-weight:600;
-        background:color-mix(in srgb,var(--day-tone) 15%,var(--meal-card));color:color-mix(in srgb,var(--day-tone) 62%,var(--meal-ink));}
+        background:color-mix(in oklab,var(--day-tone) 15%,var(--meal-card));color:color-mix(in oklab,var(--day-tone) 62%,var(--meal-ink));}
       .focus-exercises {list-style:none;margin:0;padding:0 !important;}
       .focus-exercises li {display:flex;justify-content:space-between;align-items:baseline;gap:.55rem;
         padding:.42rem 0;border-top:1px solid light-dark(rgba(28,44,62,.09),rgba(235,242,247,.16));font-size:1rem;line-height:1.45;}
@@ -324,6 +325,10 @@ def apply_mobile_style():
       .energy-ledger strong {font-size:1.125rem;font-weight:650;line-height:1.35;color:var(--meal-ink);}
       .energy-ledger .range span {white-space:nowrap;}
       @media (max-width: 640px) {
+        :is(.stMain,[role="dialog"]) :is(.stTextInput,.stNumberInput,.stDateInput) :is(input,[data-baseweb="input"],[data-baseweb="base-input"]),
+        :is(.stMain,[role="dialog"]) input[role="combobox"] {
+          box-sizing:border-box;min-height:44px;
+        }
         .stMainBlockContainer {padding:4.2rem 1rem max(3.5rem, env(safe-area-inset-bottom,0px));}
         .streamlit-embedded .stAppHeader:empty {display:none;}
         .streamlit-embedded:has(.stAppHeader:empty) .stMainBlockContainer {padding-top:.65rem;}
@@ -511,7 +516,7 @@ def _record_name(item):
 def diary_rhythm(today, *, db_path=None):
     logged = recent_activity(today, db_path=db_path)
     title = tr("最近 7 天", "Last 7 days")
-    st.markdown(f"**{title}**")
+    st.header(title)
     dots = []
     for offset in range(6, -1, -1):
         day = today - timedelta(days=offset)

@@ -12,6 +12,7 @@ from meals import create_pending, get_pending, make_draft, load_foods, open_db, 
 
 DIETS = {
     "any": ("都可以", "No dietary preference"), "vegetarian": ("蛋奶素", "Vegetarian"),
+    "halal": ("清真认证", "Halal-certified"),
     "vegan": ("纯素", "Vegan"), "pescatarian": ("鱼素", "Pescatarian"),
 }
 ALLERGENS = {
@@ -180,7 +181,8 @@ def _dinner_fit(totals, remaining_kcal, remaining_protein):
 
 def _allows(key, prefs):
     ingredient = INGREDIENTS.get(key)
-    allowed_kinds = {"any": {"plant", "egg", "fish", "meat", "dairy"}, "vegan": {"plant"},
+    # Generic ingredient records have no product-level halal certification.
+    allowed_kinds = {"halal": set(), "any": {"plant", "egg", "fish", "meat", "dairy"}, "vegan": {"plant"},
                      "vegetarian": {"plant", "egg", "dairy"}, "pescatarian": {"plant", "egg", "fish", "dairy"}}[prefs.diet]
     return (ingredient is not None and ingredient.kind in allowed_kinds and key not in prefs.avoid
             and not set(prefs.allergies or ()).intersection(ingredient.allergens))

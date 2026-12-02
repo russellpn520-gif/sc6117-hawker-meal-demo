@@ -34,7 +34,7 @@ class HomeProgressTests(unittest.TestCase):
             draft["status"] = "ready"
             create_pending(draft, db_path=self.path)
             app.run()
-            self.assertEqual(app.subheader[0].value, "Meal to confirm")
+            self.assertEqual(app.header[0].value, "Meal to confirm")
             next(b for b in app.button if b.label == "✓ Looks good · Log meal").click().run()
             self.assertFalse(app.exception)
             self.assertTrue(any("kcal left today" in m.value for m in app.markdown))
@@ -64,7 +64,7 @@ class HomeProgressTests(unittest.TestCase):
             app.session_state.phone_capture = True
             app.run()
             self.assertFalse(app.exception)
-            self.assertEqual(app.subheader[0].value, "Meal to confirm")
+            self.assertEqual(app.header[0].value, "Meal to confirm")
             self.assertNotIn("phone_capture", app.session_state)
 
     def test_incomplete_meal_shows_recorded_subtotal(self):
@@ -80,12 +80,12 @@ class HomeProgressTests(unittest.TestCase):
         clear_diary(db_path=self.path)
         with patch("app.cloud_diary", return_value=self.path):
             app = self.home()
-            self.assertEqual(app.subheader[0].value, "Log a meal")
+            self.assertEqual(app.header[0].value, "Log a meal")
             draft = make_draft("text", "rice", {"white-rice": 100}, [])
             draft["status"] = "ready"
             create_pending(draft, db_path=self.path)
             app.run()
-            self.assertEqual(app.subheader[0].value, "Meal to confirm")
+            self.assertEqual(app.header[0].value, "Meal to confirm")
             self.assertFalse(any(b.key == "home_dinner" for b in app.button))
             next(b for b in app.button if b.label == "✓ Looks good · Log meal").click().run()
             self.assertTrue(any("Meal added to diary" in m.value for m in app.markdown))

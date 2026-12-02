@@ -1,10 +1,10 @@
 <div class="capture">
-  <button type="button" class="take">拍下这餐</button>
-  <button type="button" class="album">从相册选</button>
-  <input type="file" accept="image/*" capture="environment" class="camera-file" hidden>
-  <input type="file" accept="image/*" class="album-file" hidden>
+  <button type="button" id="capture-camera-action" class="take">拍下这餐</button>
+  <button type="button" id="capture-album-action" class="album">从相册选</button>
+  <input type="file" accept="image/*" capture="environment" name="meal_camera" aria-labelledby="capture-camera-action" class="camera-file" hidden>
+  <input type="file" accept="image/*" name="meal_album" aria-labelledby="capture-album-action" class="album-file" hidden>
   <details class="scale-hint"><summary>份量备注</summary>
-    <label><span>份量线索</span><input class="scale-input" type="text" maxlength="150" autocomplete="off"></label>
+    <label for="capture-portion"><span>份量线索</span><input id="capture-portion" name="meal_portion" class="scale-input" type="text" maxlength="150" autocomplete="off"></label>
   </details>
   <p role="status" aria-live="polite"></p>
 </div>
@@ -12,11 +12,11 @@
   .capture {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:.55rem;font-family:inherit}
   .capture button {min-height:48px;font:500 1rem/1.35 var(--meal-font,system-ui);border:1px solid var(--meal-edge, #D7DCE3);
     border-radius:1rem;cursor:pointer;padding:.6rem .65rem}
-  .capture .take {font-weight:650;color:#fff;background:var(--meal-cta,linear-gradient(180deg,#C44F21,#B44A21));
-    box-shadow:var(--cta-shadow,inset 0 1px 0 rgba(255,255,255,.38),0 3px 9px rgba(150,67,29,.16))}
+  .capture .take {font-weight:650;color:#fff;background:var(--meal-cta,linear-gradient(180deg,#C7511E 0%,#B34315 100%));
+    box-shadow:var(--cta-shadow,inset 0 1px 0 rgba(255,255,255,.32),0 3px 9px rgba(150,67,29,.16))}
   .album {color:var(--meal-ink,inherit);background:var(--meal-soft,rgba(255,255,255,.68))}
   @media (hover:hover) and (pointer:fine) {
-    .capture .take:not(:disabled):hover {filter:brightness(.96)}
+    .capture .take:not(:disabled):hover {background:var(--meal-cta-hover,linear-gradient(180deg,#B54718 0%,#9E3910 100%))}
     .capture .album:not(:disabled):hover {background:var(--meal-selected,#fff);box-shadow:0 3px 9px rgba(15,23,42,.12)}
   }
   @media (prefers-reduced-motion:no-preference) {
@@ -38,5 +38,5 @@
     border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
   .scale-hint[open] summary::after {transform:rotate(225deg)}
   .scale-hint label {display:grid;gap:.3rem;margin-top:.25rem}
-  .scale-input {box-sizing:border-box;width:100%;border:1px solid #86968c;border-radius:.5rem;padding:.55rem;font:1rem system-ui,sans-serif}
+  .scale-input {min-height:44px;box-sizing:border-box;width:100%;border:1px solid #86968c;border-radius:.5rem;padding:.55rem;font:1rem system-ui,sans-serif}
 </style>

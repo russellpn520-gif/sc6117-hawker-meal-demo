@@ -102,6 +102,8 @@ def _directory():
 def _suitable(order, prefs):
     if not _valid(prefs) or prefs.other_restriction.strip() or "other" in (prefs.allergies or ()):
         return False
+    if prefs.diet == "halal" and not order.get("halal_source"):
+        return False
     if prefs.diet != "any" and prefs.diet not in order["diets"]:
         return False
     if prefs.avoid and (not order["ingredients_known"] or set(prefs.avoid).intersection(order["ingredients"])):
@@ -110,6 +112,21 @@ def _suitable(order, prefs):
     # Even for documented ingredient choices the diner must check shared preparation at the counter.
     allergies = set(prefs.allergies or ())
     return allergies.issubset(order.get("checked_allergens", ())) and not allergies.intersection(order["allergens"])
+
+
+def _budget_cap(prefs, requested):
+    return min((value for value in (prefs.budget_cents, requested) if value is not None), default=None)
+
+
+def _within_budget(order, cap):
+    # Only a sourced menu price can establish eligibility under a hard cap.
+    price = order.get("online_menu_cents")
+    return cap is None or (price is not None and price <= cap)
+
+
+def _can_add_side(prefs, cap):
+    # Generic sides have neither a stall price nor a vendor allergen declaration.
+    return cap is None and not prefs.allergies and prefs.diet != "halal"
 
 
 def _closed(venue, today):
@@ -124,6 +141,7 @@ def _room_for_special(training, remaining_kcal):
 def recommend_nearby(coords, today, *, preferences=None, remaining_kcal=None, remaining_protein=None, training=False, page=0, target=None, budget_limit=None, evening=True):
     data = _directory()
     prefs = preferences if preferences is not None else Preferences(None, "any", None)
+    cap = _budget_cap(prefs, budget_limit)
     special = _room_for_special(training, remaining_kcal)
     closed = {}
     ranked = []
@@ -135,6 +153,8 @@ def recommend_nearby(coords, today, *, preferences=None, remaining_kcal=None, re
             continue
         if _closed(venue, today):
             closed[order["venue"]] = venue["names"]
+            continue
+        if not _within_budget(order, cap):
             continue
         if evening and today.weekday() in order.get("closed_evenings", venue.get("closed_evenings", ())):
             continue
@@ -149,12 +169,7 @@ def recommend_nearby(coords, today, *, preferences=None, remaining_kcal=None, re
         if target:
             veg = vegetable_grams(items)
             fit = fit_score(target, totals, veg)
-            cap = budget_limit if budget_limit is not None else prefs.budget_cents
-            # The merchant lists an online base price. Use it as a budget
-            # signal only. Other venue prices remain unknown until ordering.
-            online = order.get("online_menu_cents")
-            budget_penalty = max(0, online - cap) / 100 if online and cap is not None else 0
-            score = (distance // 1000, budget_penalty, special and style_mismatch,
+            score = (distance // 1000, special and style_mismatch,
                      fit + distance / 550 + style_mismatch * .8, distance, order["id"])
             reason = fit_reason(target, totals, veg)
             if special and order["treat_friendly"]:
@@ -173,8 +188,9 @@ def recommend_nearby(coords, today, *, preferences=None, remaining_kcal=None, re
         card = {key: order[key] for key in ("id", "dish", "stall", "order", "note", "treat_friendly")}
         card.update(centre=venue["names"], distance_m=distance, maps_url=maps_url,
                     venue_url=data["sources"][order["source"]], centre_url=data["sources"][venue["source"]],
+                    menu_cents=order.get("online_menu_cents"), halal_source=order.get("halal_source"),
                     reason=reason, items=items, totals=totals,
-                    booster=choose_booster(target, totals, prefs) if target else None)
+                    booster=choose_booster(target, totals, prefs) if target and _can_add_side(prefs, cap) else None)
         ranked.append((score, card))
     ranked.sort(key=lambda candidate: candidate[0])
     cards = [card for _, card in ranked]
@@ -185,12 +201,15 @@ def recommend_nearby(coords, today, *, preferences=None, remaining_kcal=None, re
             "schedule_covered": today.year == NEA_SCHEDULE_YEAR}
 
 
-def add_nearby_draft(db_path, order_id, today, *, draft_id=None, side_key=None, evening=True):
+def add_nearby_draft(db_path, order_id, today, *, draft_id=None, side_key=None, evening=True, budget_limit=None):
     """Recheck the saved restrictions and venue date before saving an editable, local draft."""
     data = _directory()
     order = next((item for item in data["orders"] if item["id"] == order_id), None)
     prefs = get_preferences(db_path) or Preferences(None, "any", None)
-    if order is None or not _suitable(order, prefs):
+    cap = _budget_cap(prefs, budget_limit)
+    if order is None or not _suitable(order, prefs) or not _within_budget(order, cap):
+        raise ValueError("unavailable")
+    if side_key and not _can_add_side(prefs, cap):
         raise ValueError("unavailable")
     venue = data["venues"][order["venue"]]
     if _closed(venue, today) or (evening and today.weekday() in order.get("closed_evenings", venue.get("closed_evenings", ()))):

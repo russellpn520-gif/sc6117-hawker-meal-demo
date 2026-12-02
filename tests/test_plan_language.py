@@ -41,7 +41,7 @@ else:
         app = AppTest.from_string(self.app_source)
         app.session_state["ui_lang"] = "en"
         app.run()
-        self.assertEqual(app.subheader[0].value, "Your personal plan")
+        self.assertEqual(app.header[0].value, "Your personal plan")
         self.assertEqual(app.selectbox(key="plan_activity").options[2], "Regularly active · usually 3 or more days a week")
         app.text_input(key="plan_nickname").input("Sam")
         app.number_input(key="plan_age").set_value(25)
@@ -54,7 +54,7 @@ else:
         self.assertEqual((profile.nickname, profile.activity, profile.weight_kg), ("Sam", "regular", 68.5))
         app.session_state["ui_lang"] = "zh"
         app.run()
-        self.assertEqual(app.subheader[0].value, "调整个人计划")
+        self.assertEqual(app.header[0].value, "调整个人计划")
         self.assertEqual(app.selectbox(key="plan_activity").value, "regular")
         self.assertEqual(app.number_input(key="plan_weight").value, 68.5)
 
@@ -84,7 +84,7 @@ else:
         self.assertEqual(profile.goal, "gain")
         self.assertEqual(planned_days(profile, self.today, self.today + timedelta(days=1), db_path=self.db),
                          {self.today + timedelta(days=1)})
-        for element in [*app.markdown, *app.caption, *app.subheader, *app.info]:
+        for element in [*app.markdown, *app.caption, *app.header, *app.subheader, *app.info]:
             self.assertNotRegex(element.value, r"[\u4e00-\u9fff]")
         self.assertTrue(any("Protein " in c.value and "Carbs " in c.value and "Fat " in c.value for c in app.caption))
         app.session_state["ui_lang"] = "zh"

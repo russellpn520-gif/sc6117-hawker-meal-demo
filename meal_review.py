@@ -183,7 +183,7 @@ def _main_review(panel, original, view, foods):
                 if key in foods:
                     st.button(food_name(foods[key]), key=prefix + "-" + key, help=source_name(foods[key].source_label),
                               on_click=_set_main, args=(view, group_id, key))
-            query = st.text_input(tr("搜索整道菜名", "Search for a whole dish"), key=prefix + "-search",
+            query = st.text_input(tr("搜索整道菜名", "Search for a whole dish"), autocomplete="off", key=prefix + "-search",
                                   placeholder=tr("例如：福建炒虾面", "e.g. Hokkien mee"))
             if query.strip():
                 matches = _manual_matches(foods, query)
@@ -230,7 +230,7 @@ def _repair_controls(panel, view, rows, foods, selected, main_dishes, draft, db_
                     st.button(label, key=f"{controls}-add-{k}", help=source_name(foods[k].source_label),
                               on_click=_resolve_food, args=(view, row, k, foods, draft, db_path))
             with st.expander(tr("查找其他食物", "Look up another food"), expanded=not quick):
-                query = st.text_input(tr("搜索合适的菜名或食材", "Search for a dish or ingredient"), key=f"{controls}-lookup",
+                query = st.text_input(tr("搜索合适的菜名或食材", "Search for a dish or ingredient"), autocomplete="off", key=f"{controls}-lookup",
                                       placeholder=tr("例如：蒸鱼、豆腐", "e.g. steamed fish or tofu"))
                 if query.strip():
                     matches = _manual_matches(foods, query)
@@ -310,7 +310,7 @@ def _correct_foods(panel, foods, original, view, draft, db_path):
              else st.session_state.get(view + "-local-edits", {}))
     effective = {**suggested, **edits}
     with panel:
-        query = st.text_input(tr("搜索食物", "Search foods"), placeholder=tr("输入菜名或食材", "Enter a dish or ingredient"), key=f"{view}-search")
+        query = st.text_input(tr("搜索食物", "Search foods"), autocomplete="off", placeholder=tr("输入菜名或食材", "Enter a dish or ingredient"), key=f"{view}-search")
         selection_key = _selection_key(view)
         stable = f"{view}-selected-ids"
         # Widgets can remount when the language changes. The saved servings
