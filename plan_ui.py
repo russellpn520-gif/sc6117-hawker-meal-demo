@@ -8,7 +8,7 @@ import streamlit as st
 from device_diary import forget_diary, remember_diary
 from i18n import tr
 from meals import clear_diary, diary_day_plan, diary_move_targets, move_workout, planned_days, save_profile
-from planning import (ACTIVITIES, CARDIO, GOALS, SEXES, THEMES, Profile, TrainingPreferences,
+from planning import (ACTIVITIES, CARDIO, GOALS, PROTEIN_RATES, SEXES, THEMES, Profile, TrainingPreferences,
                       span, training_theme, valid_training_move)
 from training_coach import (DAYS, EXERCISES, WEIGHTED, read_logs, save_training_log, save_training_preferences,
                             session_lines, session_for_day)
@@ -157,6 +157,10 @@ def _review_date(profile, origin, destination, targets, db_path):
     comparison = "\n\n".join(lines)
     st.markdown("**" + tr("改期后的每日热量目标", "Daily targets after this move") + "**")
     st.markdown(comparison)
+    prefs = profile.training_for(destination)
+    if prefs and destination.weekday() not in prefs.weekdays:
+        st.caption(tr("这次单独改到平时没选的日期。每周可用日保持原设置。",
+                      "This one-off move uses a day outside your usual availability."))
     if profile.week_start(origin) != profile.week_start(destination):
         st.caption(tr("这次改期跨周，两个日期的目标将按新的训练安排计算。",
                       "This move crosses two weeks. Both dates will use their new training schedules."))
@@ -183,7 +187,9 @@ def _setup_form(profile, today, db_path):
     with st.form("training_availability"):
         labels = {i: tr("周" + name[0], name[1]) for i, name in enumerate(DAYS)}
         weekdays = st.multiselect(tr("一周哪几天有空？", "Which weekdays are available?"), list(labels),
-                                  default=list(prefs.weekdays) if prefs else [], format_func=labels.__getitem__)
+                                  default=list(prefs.weekdays) if prefs else [], format_func=labels.__getitem__,
+                                  help=tr("从有空的日子里排课，每周留出恢复日。",
+                                          "Workouts use your available days, with recovery time each week."))
         def choose(label, choices, default):
             names = {key: tr(*pair) for key, pair in choices.items()}
             return st.selectbox(tr(*label), list(names), index=list(names).index(default),
@@ -258,7 +264,7 @@ def _training_log_ui(profile, day, today, session, existing, db_path):
                     if len(kg_list) != len(rep_list):
                         raise ValueError("sets")
                     actuals[key] = [{"reps": r, "kg": kg} for r, kg in zip(rep_list, kg_list)]
-                save_training_log(profile, day, today, status, actuals, db_path=db_path)
+                save_training_log(profile, day, today, status, actuals, db_path=db_path, expected_theme=session["theme"])
             except (TypeError, ValueError):
                 st.warning(tr("请核对每组实做次数和哑铃重量，或选择「这次漏练」。",
                               "Check actual reps and dumbbell weights, or select Missed."))
@@ -345,7 +351,7 @@ def _move_options(profile, day, today, days, logs):
         if candidate.isoformat() in logs or (candidate in days) == moving_out:
             continue
         origin, destination = (day, candidate) if moving_out else (candidate, day)
-        if valid_training_move(profile, origin, destination, days - {origin}):
+        if valid_training_move(profile, origin, destination, days):
             choices.append((origin, destination))
     return choices
 
@@ -356,8 +362,18 @@ def _nutrition_rules():
                 " [Mifflin–St Jeor](https://pubmed.ncbi.nlm.nih.gov/2305711/)")
     st.caption(tr("本演示的目标系数（力量／有氧／休息）为减脂 0.90／0.90／0.80，增肌 1.14／1.14／1.05，重塑 1.03／0.95／0.88。运动员以及选择减脂或重塑的偏瘦用户按维持估算。非偏瘦减脂和重塑目标至少取全天静息代谢，女性至少 1200、男性至少 1500 kcal。",
                   "Demo factors for strength / cardio / rest are 0.90 / 0.90 / 0.80 for fat loss, 1.14 / 1.14 / 1.05 for muscle gain and 1.03 / 0.95 / 0.88 for recomposition. Athletes and underweight users choosing fat loss or recomposition use maintenance. For those goals with BMI ≥18.5, targets are at least resting energy and 1200 kcal (female) or 1500 kcal (male)."))
-    st.caption(tr("减脂、增肌、重塑的蛋白参考量分别为 2.0、1.7、2.1 g/kg；久坐且未排力量训练的重塑目标取 1.6。BMI 超过 25 时，用 BMI 25 对应体重加超出部分的 40% 计算。脂肪占 25%，重塑训练日 24%、休息日 30%，下限为每公斤参考体重 0.7 g。其余热量按每克碳水 4 kcal 分配。",
-                  "Protein per reference kg is 2.0 g for fat loss, 1.7 g for muscle gain and 2.1 g for recomposition (1.6 g if inactive without strength sessions). Above BMI 25, reference weight includes 40% of the weight above the BMI-25 threshold. Fat gets 25% of energy, or 24% on recomposition training days and 30% at rest, with a floor of 0.7 g/kg. Remaining energy goes to carbs at 4 kcal/g."))
+    st.markdown(tr("**每日蛋白参考量**（g/kg 参考体重）", "**Daily protein guide** (g/kg of reference weight)"))
+    rows = [tr("| 目标 | 休息 | 有氧 | 力量 |", "| Goal | Rest | Cardio | Strength |"), "|---|---:|---:|---:|"]
+    for key, rates in PROTEIN_RATES.items():
+        name = goal_label(key) if key in GOALS else tr("重塑 · 久坐且无力量课表", "Recomposition · inactive, no strength plan")
+        rows.append(f"| {name} | {rates['rest']:.1f} | {rates['cardio']:.1f} | {rates['strength']:.1f} |")
+    with st.container(key="protein_guide"):
+        st.markdown("\n".join(rows))
+    st.caption(tr("这些日型差值为本应用的规划设定。休息日也保留蛋白供恢复使用。改期时，两天的目标随课表和各自已同步的活动量重新计算。",
+                  "The day-to-day differences are app planning choices. Rest days also include protein for recovery. Moving a session recalculates both dates using their schedules and any activity synced for each date.") +
+               " [ISSN](https://pubmed.ncbi.nlm.nih.gov/28642676/)")
+    st.caption(tr("BMI 超过 25 时，用 BMI 25 对应体重加超出部分的 40% 计算。脂肪占 25%，重塑训练日 24%、休息日 30%，下限为每公斤参考体重 0.7 g。其余热量按每克碳水 4 kcal 分配。",
+                  "Above BMI 25, reference weight includes 40% of the weight above the BMI-25 threshold. Fat gets 25% of energy, or 24% on recomposition training days and 30% at rest, with a floor of 0.7 g/kg. Remaining energy goes to carbs at 4 kcal/g."))
 
 
 def _training_sources():
@@ -490,8 +506,7 @@ def training_plan(profile, today, days, db_path, *, eaten=None, incomplete=False
 def calendar_for_view(profile, today, db_path):
     last = today + timedelta(days=13)
     monday = today - timedelta(days=today.weekday())
-    return planned_days(profile, profile.week_start(monday) - timedelta(days=1),
-                        profile.week_start(last) + timedelta(days=7), db_path=db_path)
+    return planned_days(profile, monday - timedelta(days=6), last + timedelta(days=6), db_path=db_path, for_moves=True)
 
 
 def settings(profile, db_path, public_demo):

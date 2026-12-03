@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
+from functools import lru_cache
 from itertools import combinations
 from math import ceil, isfinite
 from typing import Literal
@@ -34,6 +35,28 @@ GOALS = {"lose": "减脂", "gain": "增肌", "recomp": "减脂 + 增肌"}
 SEXES = {"female": "女性", "male": "男性"}
 
 
+# Conservative weekly session caps for this adult demo. Availability is an upper bound.
+WEEKLY_SESSION_CAP = {"inactive": 2, "occasional": 3, "regular": 5, "athlete": 6}
+RECOVERY_WINDOW = 7
+
+
+@lru_cache(maxsize=512)
+def _training_weekdays(available, cap):
+    """Spread sessions and recovery days around the week, including Sunday into Monday."""
+    if len(available) <= cap:
+        return available
+
+    def spacing(candidate):
+        gaps = [b - a for a, b in zip(candidate, candidate[1:])]
+        return sorted([7 + candidate[0] - candidate[-1], *gaps])
+
+    def balance(candidate):
+        rest = tuple(d for d in range(7) if d not in candidate)
+        return spacing(candidate), spacing(rest)
+
+    return max(combinations(available, cap), key=balance)
+
+
 class TrainingPreferences(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -56,7 +79,10 @@ class TrainingPreferences(BaseModel):
     def weekly_sessions(self, activity):
         if self.mode is None:
             return dict.fromkeys(self.strength_days(activity), "general")
-        days = self.weekdays
+        return self.split_for_days(_training_weekdays(self.weekdays, WEEKLY_SESSION_CAP[activity]))
+
+    def split_for_days(self, days):
+        """Assign themes to the days actually scheduled, in weekday order."""
         if self.mode == "cardio":
             return dict.fromkeys(days, self.cardio)
         # In mixed schedules spread cardio through the week; for a single available
@@ -95,6 +121,23 @@ class TrainingPreferences(BaseModel):
 
 
 def valid_training_move(profile, origin, destination, neighbors):
+    if origin != destination and isinstance(neighbors, TrainingCalendar) and neighbors.move_context:
+        raw, logs, visible = neighbors.move_context
+        # A move in an old overfull diary must not silently relocate other recovery days.
+        if recovered_training_days((raw - {origin}) | {destination}, logs) != (visible - {origin}) | {destination}:
+            return False
+    if origin != destination:
+        neighbors = neighbors - {origin}
+    # Only the streak through the newly occupied date can grow. The origin becomes rest.
+    run = 1
+    for direction in (-1, 1):
+        for offset in range(1, RECOVERY_WINDOW):
+            other = destination + timedelta(days=direction * offset)
+            if other not in neighbors or (origin != destination and other == origin):
+                break
+            run += 1
+    if run >= RECOVERY_WINDOW:
+        return False
     prefs = profile.training
     if not prefs or destination < prefs.since:
         return True
@@ -173,10 +216,24 @@ CARDIO = {"run", "swim", "walk", "cycle"}
 LARGE = {"pull", "back", "legs", "lower", "full"}
 
 
+def recovered_training_days(raw, logged):
+    scheduled = set()
+    previous, streak = None, 0
+    for day in sorted(raw):
+        streak = streak + 1 if previous and (day - previous).days == 1 else 1
+        previous = day
+        if streak >= RECOVERY_WINDOW and day not in logged:
+            streak = 0
+        else:
+            scheduled.add(day)
+    return scheduled
+
+
 class TrainingCalendar(set):
-    def __init__(self, days, themes=None):
+    def __init__(self, days, themes=None, move_context=None):
         super().__init__(days)
         self.themes = themes or {}
+        self.move_context = move_context
 
 
 def training_theme(profile, day, active):
@@ -219,6 +276,16 @@ def energy_factor(profile, theme):
     return 0.95 if theme in CARDIO else 1.03
 
 
+# Demo targets in daily grams per kg of reference weight. Recovery days retain
+# a substantial target because recovery continues after the session.
+PROTEIN_RATES = {
+    "lose": {"rest": 1.8, "cardio": 1.9, "strength": 2.0},
+    "gain": {"rest": 1.6, "cardio": 1.7, "strength": 1.8},
+    "recomp": {"rest": 1.9, "cardio": 2.0, "strength": 2.1},
+    "inactive_recomp": {"rest": 1.4, "cardio": 1.5, "strength": 1.6},
+}
+
+
 def day_plan(profile, day, training_days, *, active_kcal=None):
     """Choose one expenditure baseline. Steps and planned workouts add no extra calories."""
     if active_kcal is not None and (not isfinite(active_kcal) or not 0 <= active_kcal <= 5000):
@@ -235,11 +302,12 @@ def day_plan(profile, day, training_days, *, active_kcal=None):
     if profile.goal != "gain" and profile.bmi >= 18.5:
         targets = tuple(max(target, ceil(bmr), floor) for target, bmr, floor in zip(targets, resting, floors))
 
-    protein_rate = {"lose": 2.0, "gain": 1.7, "recomp": 2.1}[profile.goal]
+    protein_goal = profile.goal
     if profile.goal == "recomp" and profile.activity == "inactive" and not (prefs and prefs.strength_days(profile.activity)):
-        protein_rate = 1.6
+        protein_goal = "inactive_recomp"
+    day_type = "rest" if not training else "cardio" if theme in CARDIO else "strength"
     reference = profile.reference_kg
-    protein = round(reference * protein_rate)
+    protein = round(reference * PROTEIN_RATES[protein_goal][day_type])
     energy = sum(targets) / 2
     fat_share = (0.24 if training else 0.30) if profile.goal == "recomp" else 0.25
     fat = max(round(reference * 0.7), round(energy * fat_share / 9))

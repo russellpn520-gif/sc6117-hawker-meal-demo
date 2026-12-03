@@ -95,6 +95,7 @@ def save_training_preferences(profile, prefs, *, db_path=None):
             updated = current.model_copy(update={"training": prefs.model_copy(update={"since": start}),
                                                  "training_history": history})
         weekdays_changed = not old or set(old.weekdays) != set(prefs.weekdays)
+        splits_changed = weekdays_changed or old.mode != prefs.mode or old.cardio != prefs.cardio
         boundary = (start.isoformat(),)
         db.execute("""DELETE FROM workout_moves WHERE day >= ?
                       AND day NOT IN (SELECT day FROM workouts)""", boundary)
@@ -115,12 +116,18 @@ def save_training_preferences(profile, prefs, *, db_path=None):
                 db.execute("DELETE FROM workout_moves WHERE day=?", (raw_day,))
             else:
                 candidates.append((day, source))
+                # A user's new programme applies to future source appointments.
+                # Editing duration or equipment keeps the original booked split.
+                original = source or day
+                if splits_changed and original >= start and not already_logged(db, day):
+                    theme = training_theme(updated, original, {original})
+                    db.execute("INSERT OR REPLACE INTO workout_session_theme VALUES (?,?)", (raw_day, theme))
         # Only an actual rescheduled session can suppress its original weekday.
         # Historical destinations may also account for a future rest marker.
         db.execute("""DELETE FROM rest_days WHERE day >= ?
                       AND day NOT IN (SELECT original_day FROM workout_moves)""", boundary)
         for day, source in candidates:
-            neighbors = _planned_days(db, updated, day - timedelta(days=1), day + timedelta(days=1))
+            neighbors = _planned_days(db, updated, day - timedelta(days=6), day + timedelta(days=6))
             if valid_training_move(updated, day, day, neighbors):
                 continue
             db.execute("DELETE FROM workouts WHERE day=?", (day.isoformat(),))
@@ -315,7 +322,7 @@ def training_reply(profile, day, *, db_path=None, lang="zh"):
     return "\n\n".join(lines)
 
 
-def save_training_log(profile, day, today, status, actuals, *, db_path=None):
+def save_training_log(profile, day, today, status, actuals, *, db_path=None, expected_theme=None):
     if day > today or day < profile.start:
         raise ValueError("date")
     if status not in {"missed", "comfortable", "challenging"}:
@@ -347,10 +354,13 @@ def save_training_log(profile, day, today, status, actuals, *, db_path=None):
         if not row:
             raise ValueError("profile")
         current = Profile.model_validate_json(row[0])
-        if (current.training_for(day) != profile.training_for(day)
-                or day not in _planned_days(db, current, day, day)):
+        current_days = _planned_days(db, current, day, day)
+        if (current.activity != profile.activity or current.training_for(day) != profile.training_for(day)
+                or day not in current_days or training_theme(current, day, current_days) != session["theme"]
+                or (expected_theme is not None and expected_theme != session["theme"])):
             raise ValueError("schedule changed")
         db.execute(LOG_SCHEMA)
         db.execute("INSERT INTO training_log VALUES (?,?,?,?) ON CONFLICT(day) DO UPDATE SET "
                    "status=excluded.status, actuals=excluded.actuals",
                    (day.isoformat(), status, json.dumps(actuals), json.dumps(targets)))
+        db.execute("INSERT OR IGNORE INTO training_log_theme VALUES (?, ?)", (day.isoformat(), session["theme"]))

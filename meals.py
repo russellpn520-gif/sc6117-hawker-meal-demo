@@ -121,6 +121,11 @@ def open_db(db_path=None):
         CREATE TABLE IF NOT EXISTS workouts (day TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS workout_moves (day TEXT PRIMARY KEY, original_day TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS rest_days (day TEXT PRIMARY KEY);
+        CREATE TABLE IF NOT EXISTS workout_session_theme (day TEXT PRIMARY KEY, theme TEXT NOT NULL);
+        CREATE TRIGGER IF NOT EXISTS remove_session_theme AFTER DELETE ON workouts BEGIN
+            DELETE FROM workout_session_theme WHERE day=OLD.day;
+        END;
+        CREATE TABLE IF NOT EXISTS training_log_theme (day TEXT PRIMARY KEY, theme TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS profile (id INTEGER PRIMARY KEY CHECK(id = 1), data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS photo_access (id INTEGER PRIMARY KEY CHECK(id = 1), proof TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS pending (
@@ -501,27 +506,82 @@ def save_profile(profile, *, db_path=None):
                    (profile.model_dump_json(),))
 
 
-def _planned_days(db, profile, start, end):
+def _calendar_entries(db, profile, start, end):
+    from training_coach import LOG_SCHEMA
+    db.execute(LOG_SCHEMA)
     days = {start + timedelta(days=i) for i in range((end - start).days + 1)
             if profile.scheduled_by_default(start + timedelta(days=i))}
     bounds = (start.isoformat(), end.isoformat())
     days.update(date.fromisoformat(d) for d, in db.execute("SELECT day FROM workouts WHERE day BETWEEN ? AND ?", bounds))
     days.difference_update(date.fromisoformat(d) for d, in db.execute("SELECT day FROM rest_days WHERE day BETWEEN ? AND ?", bounds))
-    from planning import TrainingCalendar, training_theme
-    themes = {}
+    themes = {date.fromisoformat(d): theme for d, theme in db.execute(
+        "SELECT day, theme FROM workout_session_theme WHERE day BETWEEN ? AND ?", bounds)}
+    sources = {}
     for d, source in db.execute("SELECT day, original_day FROM workout_moves WHERE day BETWEEN ? AND ?", bounds):
-        original = date.fromisoformat(source)
-        themes[date.fromisoformat(d)] = training_theme(profile, original, {original})
-    return TrainingCalendar(days, themes)
+        day, origin = date.fromisoformat(d), date.fromisoformat(source)
+        sources[day] = origin
+        if day not in themes:
+            # Pre-recovery versions stored only the original date. Its uncapped split is
+            # authoritative even if the capped programme assigns a different theme there.
+            prefs = profile.training_for(origin)
+            previous_plan = prefs.split_for_days(prefs.weekdays) if prefs and prefs.mode else {}
+            themes[day] = previous_plan.get(origin.weekday(), "general")
+    logged = set()
+    rows = db.execute("""SELECT l.day, t.theme, l.targets FROM training_log l
+                         LEFT JOIN training_log_theme t ON t.day=l.day WHERE l.day BETWEEN ? AND ?""", bounds)
+    for d, saved_theme, raw_targets in rows:
+        day = date.fromisoformat(d)
+        logged.add(day)
+        # Old diaries stored the original four-column log but had no theme snapshot.
+        # Recover its original split from the historical (uncapped) course template.
+        if saved_theme is None:
+            origin = sources.get(day, day)
+            prefs = profile.training_for(origin)
+            old_schedule = prefs.split_for_days(prefs.weekdays) if prefs and prefs.mode else {}
+            saved_theme = json.loads(raw_targets).get("theme") or old_schedule.get(origin.weekday(), "general")
+        themes[day] = saved_theme
+    return days | logged, themes, logged
 
 
-def planned_days(profile, start, end, *, db_path=None):
+def _planned_days(db, profile, start, end, *, for_moves=False):
+    from planning import RECOVERY_WINDOW, TrainingCalendar, recovered_training_days
+
+    # Legacy moves and a midweek change of template may bridge two otherwise safe
+    # weeks. Count from a real break so a one-day query agrees with a calendar view.
+    lookback = start - timedelta(days=RECOVERY_WINDOW)
+    days, themes, logged = _calendar_entries(db, profile, lookback, end)
+    while all(lookback + timedelta(days=i) in days for i in range(RECOVERY_WINDOW)):
+        previous = lookback - timedelta(days=RECOVERY_WINDOW)
+        older, _, older_logs = _calendar_entries(db, profile, previous, lookback - timedelta(days=1))
+        days.update(older)
+        logged.update(older_logs)
+        lookback = previous
+
+    if for_moves:
+        # Include the whole trailing run. A logged streak in an old diary can extend
+        # beyond the visible fortnight; only a real day off ends its effects.
+        cursor = end
+        while cursor in days:
+            tail = cursor + timedelta(days=RECOVERY_WINDOW)
+            upcoming, _, next_logs = _calendar_entries(db, profile, cursor + timedelta(days=1), tail)
+            days.update(upcoming)
+            logged.update(next_logs)
+            if len(upcoming) < RECOVERY_WINDOW:
+                break
+            cursor = tail
+    visible = recovered_training_days(days, logged)
+    scheduled = {d for d in visible if start <= d <= end}
+    move_context = (days, logged, visible) if for_moves else None
+    return TrainingCalendar(scheduled, {d: themes[d] for d in scheduled if d in themes}, move_context)
+
+
+def planned_days(profile, start, end, *, db_path=None, for_moves=False):
     with closing(open_db(db_path)) as db:
-        return _planned_days(db, profile, start, end)
+        return _planned_days(db, profile, start, end, for_moves=for_moves)
 
 
 def move_workout(profile, origin, destination, *, db_path=None, require_current_profile=False, expected_targets=None):
-    from planning import valid_training_move
+    from planning import training_theme, valid_training_move
     from training_coach import already_logged
 
     if origin == destination:
@@ -533,14 +593,15 @@ def move_workout(profile, origin, destination, *, db_path=None, require_current_
             return False
         if current:
             profile = Profile.model_validate_json(current[0])
-        active = _planned_days(db, profile, profile.week_start(min(origin, destination)) - timedelta(days=1),
-                               profile.week_start(max(origin, destination)) + timedelta(days=7))
-        if origin not in active or destination in active or not valid_training_move(profile, origin, destination, active - {origin}):
+        active = _planned_days(db, profile, min(origin, destination) - timedelta(days=6),
+                               max(origin, destination) + timedelta(days=6), for_moves=True)
+        if origin not in active or destination in active or not valid_training_move(profile, origin, destination, active):
             return False
         if already_logged(db, origin) or already_logged(db, destination):
             return False
         if expected_targets is not None and _move_estimates(db, profile, origin, destination, active) != expected_targets:
             return False
+        session_theme = training_theme(profile, origin, active)
         old, new = (origin.isoformat(),), (destination.isoformat(),)
         previous = db.execute("SELECT original_day FROM workout_moves WHERE day=?", old).fetchone()
         source = previous[0] if previous else old[0]
@@ -552,6 +613,10 @@ def move_workout(profile, origin, destination, *, db_path=None, require_current_
             db.execute("INSERT OR IGNORE INTO rest_days VALUES (?)", old)
         db.execute("DELETE FROM rest_days WHERE day = ?", new)
         db.execute("INSERT OR IGNORE INTO workouts VALUES (?)", new)
+        # Returning a legacy appointment to its original date can still override the
+        # new default theme. Snapshot the actual class for chained moves and nutrition.
+        if new[0] != source or session_theme != training_theme(profile, destination, {destination}):
+            db.execute("INSERT OR REPLACE INTO workout_session_theme VALUES (?,?)", (*new, session_theme))
         return True
 
 
@@ -570,3 +635,4 @@ def clear_diary(*, db_path=None):
         db.execute("DROP TABLE IF EXISTS dinner_mode")
         db.execute("DROP TABLE IF EXISTS nearby_landmark")
         db.execute("DROP TABLE IF EXISTS training_log")
+        db.execute("DELETE FROM training_log_theme")

@@ -20,13 +20,13 @@ def person(**changes):
     return Profile(**(values | changes))
 
 
-@pytest.mark.parametrize("goal,factors,protein", [
-    ("lose", (.90, .90, .80), 140), ("gain", (1.14, 1.14, 1.05), 119),
-    ("recomp", (1.03, .95, .88), 147),
+@pytest.mark.parametrize("goal,factors,proteins", [
+    ("lose", (.90, .90, .80), (140, 133, 126)), ("gain", (1.14, 1.14, 1.05), (126, 119, 112)),
+    ("recomp", (1.03, .95, .88), (147, 140, 133)),
 ])
-def test_strength_cardio_rest_and_active_energy(goal, factors, protein):
+def test_strength_cardio_rest_and_active_energy(goal, factors, proteins):
     p = person(goal=goal)
-    for theme, factor in zip(("legs", "swim", "rest"), factors):
+    for theme, factor, protein in zip(("legs", "swim", "rest"), factors, proteins):
         days = TrainingCalendar({DAY} if theme != "rest" else set(), {DAY: theme})
         assert energy_factor(p, theme) == factor
         for active in (None, 0, 460, 1030):
@@ -49,7 +49,7 @@ def test_profile_migration_adjusted_weight_and_guards():
     assert Profile.model_validate_json(p.model_dump_json().replace("recomp", "maintain")).goal == "recomp"
     threshold = 25 * 1.7**2
     assert p.reference_kg == pytest.approx(threshold + .4 * (110 - threshold))
-    assert day_plan(p, DAY, set()).protein_g == round(p.reference_kg * 2.1)
+    assert day_plan(p, DAY, set()).protein_g == round(p.reference_kg * 1.9)
     assert person().reference_kg == 70
     for goal in ("lose", "recomp", "gain"):
         assert energy_factor(person(goal=goal, activity="athlete"), "legs") == 1
@@ -58,9 +58,32 @@ def test_profile_migration_adjusted_weight_and_guards():
     tiny = person(age=70, weight_kg=50, height_cm=150, sex=None)
     assert day_plan(tiny, DAY, set(), active_kcal=0).kcal == (1200, 1500)
     sedentary = person(activity="inactive")
-    assert day_plan(sedentary, DAY, set()).protein_g == 112
+    assert day_plan(sedentary, DAY, set()).protein_g == 98
+    assert day_plan(sedentary, DAY, {DAY}).protein_g == 112
+    swim = TrainingCalendar({DAY}, {DAY: "swim"})
+    assert day_plan(sedentary, DAY, swim).protein_g == 105
     prefs = TrainingPreferences(weekdays=(0, 3), mode="strength", since=DAY)
-    assert day_plan(sedentary.model_copy(update={"training":prefs}), DAY, set()).protein_g == 147
+    assert day_plan(sedentary.model_copy(update={"training":prefs}), DAY, set()).protein_g == 133
+
+
+def test_synced_reschedule_updates_protein_and_meal_budget_for_each_date(tmp_path):
+    db = tmp_path / "move.db"
+    p = person()
+    save_profile(p, db_path=db)
+    tomorrow = DAY + timedelta(days=1)
+    active = planned_days(p, DAY, tomorrow, db_path=db)
+    sync_health(DAY, 500, None, "apple_shortcut", db_path=db)
+    sync_health(tomorrow, 0, None, "apple_shortcut", db_path=db)
+    preview = diary_move_targets(p, DAY, tomorrow, active, db)
+    assert [(before.protein_g, after.protein_g) for before, after in preview] == [(147, 133), (133, 147)]
+    assert sum(before.kcal[0] for before, _ in preview) != sum(after.kcal[0] for _, after in preview)
+    assert move_workout(p, DAY, tomorrow, db_path=db, expected_targets=preview)
+    for day, (previous, expected) in zip((DAY, tomorrow), preview):
+        rows, eaten, partial, current = _today_values(p, day, db)
+        assert not partial and current == expected
+        target = meal_target(current, eaten, rows, partial, choice="two")
+        assert target.amounts["protein_g"] == current.protein_g / 2
+        assert current.output_kcal == previous.output_kcal
 
 
 def test_diary_scope_next_meal_and_stale_move(tmp_path):

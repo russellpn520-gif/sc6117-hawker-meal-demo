@@ -88,9 +88,8 @@ def _route(question, today, key, history):
     return calls, {k: usage[k] for k in ("input_tokens", "output_tokens", "total_tokens") if k in usage}
 
 
-def _calendar(profile, start, end, db_path):
-    return planned_days(profile, profile.week_start(start) - timedelta(days=1),
-                        profile.week_start(end) + timedelta(days=7), db_path=db_path)
+def _calendar(profile, start, end, db_path, *, for_moves=False):
+    return planned_days(profile, start - timedelta(days=6), end + timedelta(days=6), db_path=db_path, for_moves=for_moves)
 
 
 def _today_values(profile, today, db_path):
@@ -149,10 +148,10 @@ def _move_preview(profile, origin, destination, today, db_path, en):
     horizon = today + timedelta(days=13)
     if min(a, b) < today or max(a, b) > horizon or a == b:
         return ("Choose two different days within the next two weeks." if en else "请选择从今天起两周内的两个不同日期。"), None, None
-    active = _calendar(profile, min(a, b), max(a, b), db_path)
+    active = _calendar(profile, min(a, b), max(a, b), db_path, for_moves=True)
     with closing(open_db(db_path)) as db:
         logged = already_logged(db, a) or already_logged(db, b)
-    if logged or a not in active or b in active or not valid_training_move(profile, a, b, active - {a}):
+    if logged or a not in active or b in active or not valid_training_move(profile, a, b, active):
         return ("This move does not fit the calendar, existing workout logs or your training constraints. Choose another workout and an available rest day."
                 if en else "这次改期与现有日程、训练日志或可训练日条件冲突。请选已安排的训练和另一个可用休息日。"), None, None
     targets = diary_move_targets(profile, a, b, active, db_path)
@@ -162,12 +161,16 @@ def _move_preview(profile, origin, destination, today, db_path, en):
                      ("protein " if en else "蛋白质 ") + f"{old.protein_g} → {new.protein_g} g · " +
                      ("carbs " if en else "碳水 ") + f"{old.carb_g} → {new.carb_g} g · " +
                      ("fat " if en else "脂肪 ") + f"{old.fat_g} → {new.fat_g} g")
+    prefs = profile.training_for(b)
+    if prefs and b.weekday() not in prefs.weekdays:
+        lines.append("This one-off move uses a day outside your usual availability." if en
+                     else "这次单独改到平时没选的日期。每周可用日保持原设置。")
     return "\n".join(lines), (a, b), targets
 
 
 def _next_move(profile, today, db_path):
     horizon = today + timedelta(days=13)
-    active = _calendar(profile, today, horizon, db_path)
+    active = _calendar(profile, today, horizon, db_path, for_moves=True)
     dates = (today + timedelta(days=days) for days in range(14))
     with closing(open_db(db_path)) as db:
         logged = {day for day in dates if already_logged(db, day)}
@@ -176,7 +179,7 @@ def _next_move(profile, today, db_path):
             continue
         for distance in range(1, (horizon - origin).days + 1):
             dest = origin + timedelta(days=distance)
-            if dest not in active and dest not in logged and valid_training_move(profile, origin, dest, active - {origin}):
+            if dest not in active and dest not in logged and valid_training_move(profile, origin, dest, active):
                 return PreviewMove(origin=origin.isoformat(), destination=dest.isoformat())
     return None
 

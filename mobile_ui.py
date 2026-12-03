@@ -325,6 +325,9 @@ def apply_mobile_style():
       .energy-ledger strong {font-size:1.125rem;font-weight:650;line-height:1.35;color:var(--meal-ink);}
       .energy-ledger .range span {white-space:nowrap;}
       @media (max-width: 640px) {
+        .st-key-protein_guide table {width:100%;table-layout:fixed;}
+        .st-key-protein_guide :is(th,td) {padding:.3rem .2rem;font-size:.84rem;white-space:normal;}
+        .st-key-protein_guide :is(th,td):first-child {width:42%;overflow-wrap:anywhere;}
         :is(.stMain,[role="dialog"]) :is(.stTextInput,.stNumberInput,.stDateInput) :is(input,[data-baseweb="input"],[data-baseweb="base-input"]),
         :is(.stMain,[role="dialog"]) input[role="combobox"] {
           box-sizing:border-box;min-height:44px;

@@ -127,7 +127,7 @@ def test_move_persists_theme_and_four_targets_across_week_boundary(tmp_path):
     week = [day_plan(p, start+timedelta(days=i), active) for i in range(7)]
     push, rest, back, _, legs, cardio, _ = week
     assert legs.kcal == back.kcal == push.kcal and push.kcal > cardio.kcal > rest.kcal
-    assert back.protein_g == legs.protein_g == cardio.protein_g == rest.protein_g
+    assert back.protein_g == legs.protein_g == push.protein_g > cardio.protein_g > rest.protein_g
     assert back.carb_g == push.carb_g and push.carb_g > cardio.carb_g > rest.carb_g
     assert cardio.fat_g < push.fat_g
     for plan in week:
@@ -140,7 +140,7 @@ def test_move_persists_theme_and_four_targets_across_week_boundary(tmp_path):
         actual = day_plan(p, d, active)
         assert actual == after and before.theme != after.theme
         assert meal_target(actual, EATEN, [ROW]).amounts != meal_target(before, EATEN, [ROW]).amounts
-        assert all(getattr(actual, k) != getattr(before,k) for k in ("kcal","carb_g","fat_g"))
+        assert all(getattr(actual, k) != getattr(before, k) for k in ("kcal", "protein_g", "carb_g", "fat_g"))
     assert training_context(p, destination, db_path=db)["sessions"][0]["theme"] == "pull"
 
 

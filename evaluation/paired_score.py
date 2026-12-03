@@ -10,13 +10,54 @@ NUTRIENTS = ("kcal", "protein_g", "carb_g", "fat_g")
 HERE = Path(__file__).resolve().parent
 
 
+def published_metrics(prefix):
+    """Recompute error from public predictions and frozen references; missing predictions stay missing."""
+    with (HERE / f"{prefix}_samples.csv").open(encoding="utf-8-sig") as f:
+        refs = {row["id"]: row for row in csv.DictReader(f)}
+    with (HERE / f"{prefix}_results.csv").open(encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != len(refs) or {row["id"] for row in rows} != refs.keys():
+        raise ValueError("The scored photo IDs do not match the frozen manifest")
+
+    def errors(group, arm):
+        if not group:
+            return {}
+        result = {}
+        for nutrient in NUTRIENTS:
+            absolute_errors = (
+                abs(float(row[f"{arm}_{nutrient}"]) - float(refs[row["id"]][nutrient]))
+                for row in group
+            )
+            result[nutrient] = round(mean(absolute_errors), 5)
+        return result
+
+    result = {}
+    for initial, group_name in (("H", "hawker"), ("P", "packaged")):
+        cohort = [row for row in rows if row["id"].startswith(initial)]
+        direct = [row for row in cohort if row["direct_status"] == "complete"]
+        matched = [row for row in direct if row["pipeline_status"] in {"complete", "partial"}]
+        full = [row for row in matched if row["pipeline_status"] == "complete"]
+        result[group_name] = {
+            "photos": len(cohort), "pipeline_coverage": dict(Counter(row["pipeline_status"] for row in cohort)),
+            "direct_all": {"n": len(direct), "mae": errors(direct, "direct")},
+            "paired_including_subtotals": {"n": len(matched), "direct_mae": errors(matched, "direct"),
+                                           "pipeline_mae": errors(matched, "pipeline")},
+            "paired_complete": {"n": len(full), "direct_mae": errors(full, "direct"),
+                                "pipeline_mae": errors(full, "pipeline")},
+        }
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("ledger", type=Path)
+    parser.add_argument("ledger", type=Path, nargs="?", help="Optional original response directory for regenerating the CSV")
     parser.add_argument("--release", action="store_true")
     args = parser.parse_args()
     folder = args.ledger
     prefix = "release" if args.release else "paired"
+    if folder is None:
+        print(json.dumps(published_metrics(prefix), indent=2))
+        return
     with (HERE / f"{prefix}_samples.csv").open(encoding="utf-8") as f:
         samples = list(csv.DictReader(f))
     rows = []
