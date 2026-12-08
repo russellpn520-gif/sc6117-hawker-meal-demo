@@ -16,28 +16,53 @@ def apply_mobile_style():
     st.html("""
     <style>
       :root {
-        --meal-ink: light-dark(#151A22, #EAF0F7);
-        --dock-ink: light-dark(#495362, #D3DCE8);
-        --glass-rail: light-dark(rgba(255,255,255,.64), rgba(28,37,50,.84));
-        --rail-edge: light-dark(rgba(255,255,255,.92), rgba(183,202,228,.26));
-        --glass-glint: light-dark(rgba(255,255,255,.98), rgba(206,221,244,.32));
-        --glass-refract: light-dark(rgba(186,210,248,.34), rgba(120,164,226,.18));
-        --meal-card: light-dark(rgba(255,255,255,.72), rgba(31,41,56,.80));
-        --meal-edge: light-dark(rgba(255,255,255,.90), rgba(179,198,222,.22));
-        --meal-soft: light-dark(rgba(255,255,255,.76), rgba(48,60,77,.86));
-        --meal-selected: light-dark(#FFFFFF, #445267);
+        --meal-ink: light-dark(#141922, #EEF3FA);
+        --dock-ink: light-dark(#424D5E, #CBD6E6);
+        --glass-stage: light-dark(#E8EDF5, #0D121B);
+        --glass-trough: light-dark(linear-gradient(180deg, rgba(219,227,240,.86) 0%, rgba(232,238,247,.78) 100%),
+                                   linear-gradient(180deg, rgba(16,23,35,.88) 0%, rgba(24,33,48,.82) 100%));
+        --glass-rail: light-dark(linear-gradient(180deg, rgba(226,233,244,.86) 0%, rgba(240,244,251,.82) 100%),
+                                 linear-gradient(180deg, rgba(20,28,41,.88) 0%, rgba(29,39,55,.84) 100%));
+        --rail-edge: light-dark(rgba(15,23,42,.11), rgba(190,212,244,.24));
+        --glass-glint: light-dark(rgba(255,255,255,1), rgba(220,235,255,.36));
+        --glass-refract-cool: light-dark(rgba(96,166,255,.28), rgba(104,174,255,.26));
+        --glass-refract-warm: light-dark(rgba(255,168,118,.24), rgba(255,166,114,.18));
+        --meal-card: light-dark(linear-gradient(168deg, rgba(255,255,255,.94) 0%, rgba(247,250,254,.84) 100%),
+                                linear-gradient(168deg, rgba(31,42,58,.90) 0%, rgba(21,29,42,.86) 100%));
+        --meal-edge: light-dark(rgba(15,23,42,.10), rgba(186,208,238,.22));
+        --meal-soft: light-dark(linear-gradient(180deg, rgba(255,255,255,.92) 0%, rgba(242,246,252,.84) 100%),
+                                linear-gradient(180deg, rgba(46,59,78,.92) 0%, rgba(36,47,63,.86) 100%));
+        --meal-selected: light-dark(#FFFFFF, #465770);
         --meal-focus: light-dark(#A34722, #FFB391);
         --meal-font: -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
         --meal-cta: linear-gradient(180deg,#C7511E 0%,#B34315 100%);
         --meal-cta-hover: linear-gradient(180deg,#B54718 0%,#9E3910 100%);
-        --cta-shadow: inset 0 1px 0.5px rgba(255,255,255,.36), 0 1px 2px rgba(15,23,42,.10), 0 6px 16px rgba(179,67,21,.22);
-        --card-shadow: inset 0 1px 0 var(--glass-glint), inset 0 -1px 0 var(--glass-refract), 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(15,23,42,.055);
+        --cta-shadow: inset 0 2px 1px rgba(255,255,255,.38), inset 0 -1.5px 2px rgba(92,26,4,.26), 0 2px 3px rgba(15,23,42,.14), 0 8px 20px -2px rgba(179,67,21,.30);
+        --card-shadow:
+          inset 0 2.5px 1px var(--glass-glint),
+          inset 1.5px -2px 2px var(--glass-refract-cool),
+          inset -1.5px -1px 2px var(--glass-refract-warm),
+          0 2px 0 light-dark(rgba(255,255,255,.78), rgba(255,255,255,.06)),
+          0 4px 10px rgba(15,23,42,.08),
+          0 16px 34px -8px rgba(15,23,42,.13);
+        --trough-shadow:
+          inset 0 2px 5px light-dark(rgba(15,23,42,.10), rgba(0,0,0,.38)),
+          inset 0 -1px 0 var(--glass-glint),
+          0 1px 0 light-dark(rgba(255,255,255,.75), rgba(255,255,255,.06));
+        --lens-shadow:
+          inset 0 2px 1px var(--glass-glint),
+          inset 1.5px -1.5px 2px var(--glass-refract-warm),
+          inset -1.5px -1.5px 2px var(--glass-refract-cool),
+          0 1.5px 0 light-dark(rgba(15,23,42,.07), rgba(0,0,0,.32)),
+          0 4px 10px rgba(15,23,42,.12),
+          0 8px 18px -4px rgba(15,23,42,.14),
+          0 3px 10px -2px rgba(199,81,30,.12);
       }
       .stApp {
-        background-color:light-dark(#F6F7FA,#121821);
+        background-color:var(--glass-stage);
         background-image:
-          radial-gradient(ellipse 68% 46% at 92% 0%,light-dark(rgba(255,214,186,.34),rgba(175,92,52,.16)),transparent 64%),
-          radial-gradient(ellipse 64% 44% at 8% 4%,light-dark(rgba(202,226,255,.32),rgba(54,108,159,.18)),transparent 62%);
+          radial-gradient(ellipse 68% 46% at 94% 0%,light-dark(rgba(255,204,170,.36),rgba(175,92,52,.18)),transparent 64%),
+          radial-gradient(ellipse 64% 44% at 6% 4%,light-dark(rgba(182,216,255,.38),rgba(54,108,159,.22)),transparent 62%);
         background-attachment:fixed;
       }
       @media (min-width:641px), (hover:hover) and (pointer:fine) {
@@ -141,32 +166,50 @@ def apply_mobile_style():
         }
       }
       .st-key-sample_chicken button {
-        min-height:44px; padding:.45rem 1rem; border-radius:999px;
-        border:1px solid color-mix(in oklab, #C7511E 30%, var(--meal-edge));
-        background:light-dark(rgba(255,255,255,.80), rgba(38,49,66,.86));
+        min-height:44px; padding:.48rem 1.08rem; border-radius:999px;
+        border:1px solid color-mix(in oklab, #C7511E 36%, var(--meal-edge));
+        background:light-dark(linear-gradient(180deg, rgba(255,255,255,.96) 0%, rgba(252,243,238,.90) 100%),
+                              linear-gradient(180deg, rgba(50,62,80,.92) 0%, rgba(36,46,62,.88) 100%));
         color:light-dark(#9E3910, #FFB391);
-        font-weight:600;
-        box-shadow:inset 0 1px 0 var(--glass-glint), 0 1px 2px rgba(15,23,42,.05), 0 4px 12px rgba(199,81,30,.08);
+        font-weight:650;
+        box-shadow:var(--lens-shadow);
       }
       .st-key-sample_chicken button:hover:not(:disabled) {
         background:var(--meal-selected);
-        border-color:color-mix(in oklab, #C7511E 48%, var(--meal-edge));
-        box-shadow:inset 0 1px 0 var(--glass-glint), 0 2px 6px rgba(15,23,42,.07), 0 6px 16px rgba(199,81,30,.12);
+        border-color:color-mix(in oklab, #C7511E 54%, var(--meal-edge));
       }
       :where(.stMain,[role="dialog"]) button[kind="secondary"] {
-        background:var(--meal-soft);border-color:var(--meal-edge);color:var(--meal-ink);
-        box-shadow:inset 0 1px 0 var(--glass-glint), 0 1px 3px rgba(15,23,42,.05);
+        background:var(--meal-soft);border:1px solid var(--meal-edge);color:var(--meal-ink);
+        border-radius:.95rem;
+        box-shadow:inset 0 2px 1px var(--glass-glint), inset 0 -1.5px 2px var(--glass-refract-cool),
+                   0 2px 4px rgba(15,23,42,.08), 0 6px 14px -4px rgba(15,23,42,.10);
       }
-      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radiogroup"] {
-        width:fit-content;max-width:100%;padding:2px;gap:1px;border-radius:999px;
-        background:var(--glass-rail);border:1px solid var(--meal-edge);
+      :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radiogroup"],[role="group"]) {
+        width:fit-content;max-width:100%;padding:4px;gap:3px;border-radius:999px;
+        background:var(--glass-trough);border:1px solid var(--rail-edge);
+        box-shadow:var(--trough-shadow);
       }
-      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radio"] {
-        border:1px solid transparent;border-radius:999px;background:transparent;color:var(--dock-ink);
+      :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radio"],button[kind="pills"],button[kind="pillsActive"]) {
+        border:1px solid transparent;border-radius:999px;
+        background:light-dark(rgba(255,255,255,.42),rgba(255,255,255,.06));
+        color:var(--dock-ink);font-weight:600;
+        box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.68),rgba(255,255,255,.08));
       }
-      :is(.stMain,[role="dialog"]) .stButtonGroup [role="radio"]:is([aria-checked="true"],[data-selected]):not(:disabled) {
-        background:var(--meal-selected);color:var(--meal-ink);border-radius:999px;
-        box-shadow:0 2px 6px rgba(15,23,42,.08);
+      :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radio"],button[kind="pills"],button[kind="pillsActive"]):is([aria-checked="true"],[aria-pressed="true"],[data-selected],[kind="pillsActive"]):not(:disabled) {
+        background:light-dark(linear-gradient(180deg,#FFFFFF 0%,#F5F9FF 68%,#E8F1FF 100%),
+                              linear-gradient(180deg,#586B86 0%,#3F4F66 100%));
+        color:light-dark(#A34118,#FFB692);
+        border:1px solid light-dark(rgba(199,81,30,.24),rgba(255,179,145,.34));
+        border-radius:999px;
+        box-shadow:var(--lens-shadow);
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radio"],button[kind="pills"],button[kind="pillsActive"]) {
+          transition:background-color 160ms ease-out, box-shadow 180ms ease-out, color 160ms ease-out, scale 160ms ease-out;
+        }
+        :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radio"],button[kind="pills"],button[kind="pillsActive"]):active:not(:disabled) {
+          scale:.96;
+        }
       }
       .stMain .stMultiSelect [data-tag]:not([aria-disabled="true"]) {
         background:var(--meal-selected);color:var(--meal-ink);
@@ -202,7 +245,11 @@ def apply_mobile_style():
       }
       .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]::before {
         content:"";position:absolute;inset-block:3px;inset-inline-start:3px;width:calc((100% - 6px) / 2);
-        border-radius:999px;background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.08);
+        border-radius:999px;
+        background:light-dark(linear-gradient(180deg,#FFFFFF 0%,#F5F9FF 68%,#E9F1FF 100%),
+                              linear-gradient(180deg,#586B86 0%,#3F4F66 100%));
+        border:1px solid light-dark(rgba(15,23,42,.08),rgba(220,235,255,.26));
+        box-shadow:var(--lens-shadow);
         transform:translateX(calc(var(--selected-slot,0) * 100%));pointer-events:none;
       }
       .stMain :is(.st-key-ui_language_control,.st-key-capture_mode) [role="radiogroup"]:has(> :nth-child(2)[aria-checked="true"]) {
@@ -225,11 +272,16 @@ def apply_mobile_style():
       }
       :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"],
           [data-testid="stExpander"] > details) {
-        background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1.2rem;
-        -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%);
+        background:var(--meal-card);border:1px solid var(--meal-edge);border-radius:1.25rem;
+        -webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
         box-shadow:var(--card-shadow);
       }
-      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {padding:.85rem;}
+      /* Nested expanders inside cards or dialogs step cleanly into recessed frosted glass. */
+      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"],[role="dialog"]) [data-testid="stExpander"] > details {
+        background:var(--glass-trough);border:1px solid var(--rail-edge);border-radius:1rem;
+        box-shadow:var(--trough-shadow);
+      }
+      :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {padding:.9rem;}
       @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
         :root {--glass-rail:var(--meal-selected);--meal-card:var(--meal-selected);}
       }
@@ -348,9 +400,9 @@ def apply_mobile_style():
       }
       .st-key-day_strip .st-key-sync_health_done button {color:light-dark(#1E8E6E,#85DBBD);}
       .energy-ledger {
-        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.28rem 0;padding:0 !important;
-        background:light-dark(rgba(255,255,255,.58),rgba(14,22,36,.42));border:1px solid var(--meal-edge);border-radius:.92rem;
-        box-shadow:inset 0 1px 0 var(--glass-glint), 0 1px 3px rgba(15,23,42,.03);
+        display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.3rem 0;padding:0 !important;
+        background:var(--glass-trough);border:1px solid var(--rail-edge);border-radius:1rem;
+        box-shadow:var(--trough-shadow);
       }
       .energy-source {font-size:.75rem;line-height:1.4;color:var(--dock-ink);font-variant-numeric:tabular-nums;}
       .energy-source span {white-space:nowrap;}

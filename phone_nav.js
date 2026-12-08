@@ -102,6 +102,43 @@ export default function ({parentElement, data, setTriggerValue}) {
   paint(active);
   nav.classList.remove("is-dragging");
 
+  // Exponentially damped optical glint across the crystal dock (respects reduced motion).
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  let glintRaf = 0;
+  if (!reducedMotion) {
+    const restX = ((active + 0.5) / buttons.length) * 100;
+    const state = {x: restX, y: 18, tx: restX, ty: 18, active: false};
+    const tickGlint = () => {
+      glintRaf = 0;
+      if (events.signal.aborted) return;
+      state.x += (state.tx - state.x) * 0.14;
+      state.y += (state.ty - state.y) * 0.14;
+      nav.style.setProperty("--gx", state.x.toFixed(2) + "%");
+      nav.style.setProperty("--gy", state.y.toFixed(2) + "%");
+      nav.style.setProperty("--glint-on", state.active ? "0.92" : "0.58");
+      if (Math.abs(state.tx - state.x) > 0.15 || Math.abs(state.ty - state.y) > 0.15) {
+        glintRaf = requestAnimationFrame(tickGlint);
+      }
+    };
+    const nudgeGlint = () => { if (!glintRaf) glintRaf = requestAnimationFrame(tickGlint); };
+    nav.style.setProperty("--gx", restX.toFixed(2) + "%");
+    nav.style.setProperty("--gy", "18%");
+    listen("pointermove", e => {
+      const r = nav.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      state.tx = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+      state.ty = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
+      state.active = true;
+      nudgeGlint();
+    });
+    listen("pointerleave", () => {
+      state.tx = restX;
+      state.ty = 18;
+      state.active = false;
+      nudgeGlint();
+    });
+  }
+
   const gestureEvents = {capture: true, signal: events.signal};
   const groupSelector = ".stButtonGroup [role=radiogroup]";
   let press = null;
@@ -214,6 +251,7 @@ export default function ({parentElement, data, setTriggerValue}) {
     buttons[next].focus();
   });
   const release = () => {
+    if (glintRaf) cancelAnimationFrame(glintRaf);
     endDrag();
     events.abort();
     headerSize.disconnect();

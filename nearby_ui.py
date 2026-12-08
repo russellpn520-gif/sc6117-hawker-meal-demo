@@ -24,11 +24,14 @@ _LOCATION = st.components.v2.component(
     "hawker_location",
     html="""<button type="button"></button><small aria-live="polite" role="status"></small>
     <style>
-    button{font:600 .94rem/1.25 system-ui,sans-serif;min-height:44px;border-radius:.65rem;
-    background:var(--meal-soft, #F3F2EE);color:var(--st-text-color, #1B201E);
-    border:1px solid #D7D5CC;padding:.4rem .85rem;cursor:pointer}
-    button:focus-visible{outline:3px solid #71927f;outline-offset:2px}
-    small{display:block;font:.85rem/1.4 system-ui,sans-serif;margin-top:.25rem}
+    button{font:650 .9rem/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;min-height:44px;border-radius:999px;
+    background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(238,244,252,.88) 100%);
+    color:#141922;border:1px solid rgba(15,23,42,.12);padding:.42rem .95rem;cursor:pointer;
+    box-shadow:inset 0 2px 1px rgba(255,255,255,1),inset 1px -1.5px 2px rgba(96,166,255,.26),0 2px 5px rgba(15,23,42,.10),0 6px 14px -4px rgba(15,23,42,.12);
+    transition:scale 160ms ease-out,box-shadow 160ms ease-out}
+    button:active{scale:.96}
+    button:focus-visible{outline:3px solid #A34722;outline-offset:2px}
+    small{display:block;font:.84rem/1.4 system-ui,sans-serif;margin-top:.25rem;color:#424D5E}
     small:empty{display:none}
     </style>""",
     js=Path(__file__).with_name("nearby_location.js").read_text(encoding="utf-8"),
