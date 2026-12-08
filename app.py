@@ -183,9 +183,9 @@ def review_pending(draft, db_path, public_demo):
                     status_slot.markdown(tr("核对标签和实吃份量", "Check the label and serving"))
             with st.container(horizontal=True, gap="xsmall"):
                 if draft["photo"]:
-                    st.button(tr("重拍", "Retake"), key="retake-" + draft["id"], on_click=_discard_review,
+                    st.button(tr("重拍", "Retake"), icon=":material/photo_camera:", key="retake-" + draft["id"], on_click=_discard_review,
                               args=(draft, db_path), kwargs={"retake": True})
-                st.button(tr("删除草稿", "Delete draft"), key="discard-" + draft["id"], on_click=_discard_review,
+                st.button(tr("删除草稿", "Delete draft"), icon=":material/delete:", key="discard-" + draft["id"], on_click=_discard_review,
                           args=(draft, db_path))
     if status == "queued":
         api_key = photo_api_key(public_demo=public_demo)
@@ -250,7 +250,7 @@ def draft_label(draft, *, time_only=False):
 def meal_entry(db_path, public_demo):
     if not st.session_state.get("practice_mode"):
         capture_meal(db_path, public_demo)
-        st.button(tr("试试示例鸡饭", "Try chicken rice"),
+        st.button(tr("试试示例鸡饭", "Try chicken rice"), icon=":material/restaurant:",
                   key="sample_chicken", type="tertiary", on_click=_enter_sample, args=(db_path,))
     with st.expander(tr("其他记餐方式", "More ways to log")):
         text_entry(db_path)

@@ -109,8 +109,14 @@ def apply_mobile_style():
       [class*="st-key-review_row_"] [data-testid="stVerticalBlock"] {gap:0;}
       [class*="st-key-review_row_"] [data-testid="stText"] {font:550 1rem/1.35 var(--meal-font);white-space:normal;}
       [class*="st-key-review_row_"] :is(p,[data-testid="stCaptionContainer"]) {margin:0;}
-      [class*="st-key-review_row_"] .stButton button {height:44px;width:44px;color:var(--dock-ink);background:transparent;border:0;}
-      [class*="st-key-review_row_"] [data-testid="stPopoverButton"] {min-height:44px;white-space:nowrap;border-radius:.75rem;}
+      [class*="st-key-review_row_"] .stButton button {height:44px;width:44px;border-radius:999px;color:var(--dock-ink);background:transparent;border:0;box-shadow:none;}
+      @media (hover:hover) and (pointer:fine) {
+        [class*="st-key-review_row_"] .stButton button:hover:not(:disabled) {background:var(--glass-trough);color:var(--meal-ink);}
+      }
+      [class*="st-key-review_row_"] [data-testid="stPopoverButton"] {
+        min-height:44px;white-space:nowrap;border-radius:.75rem;
+        background:var(--glass-trough);border:1px solid var(--meal-edge);color:var(--meal-ink);font-weight:600;box-shadow:none;
+      }
       [class*="st-key-meal_history_"] summary p {font-size:.84rem;line-height:1.5;color:var(--dock-ink);}
       [class*="st-key-meal_history_"] summary strong {font-size:1rem;font-weight:600;color:var(--meal-ink);}
       .st-key-receipt_summary {
@@ -126,40 +132,67 @@ def apply_mobile_style():
       .st-key-receipt_copy p {margin:0;line-height:inherit;}
       .st-key-receipt_copy [data-testid="stText"] {font:400 .94rem/1.4 var(--meal-font);overflow-wrap:anywhere;}
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):not(:disabled) {
-        background:var(--meal-cta); border:1px solid transparent; border-radius:1rem; color:white; box-shadow:var(--cta-shadow);
+        min-height:46px; background:var(--meal-cta); border:1px solid transparent; border-radius:.9rem; color:white; box-shadow:var(--cta-shadow);
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]) p {
-        font-size:1rem; font-weight:650;line-height:1.35;
+        font-size:.98rem; font-weight:600; line-height:1.35;
       }
       :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):hover:not(:disabled) {
         background:var(--meal-cta-hover);
-        box-shadow:inset 0 1px 0.5px rgba(255,255,255,.32), 0 2px 4px rgba(15,23,42,.12), 0 8px 20px rgba(179,67,21,.28);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.24), 0 2px 4px rgba(0,0,0,.10), 0 6px 16px -2px rgba(179,67,21,.28);
       }
       @media (prefers-reduced-motion:no-preference) {
-        :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]) {
-          transition:box-shadow 160ms ease-out, scale 180ms ease-out;
-          transition-timing-function:ease-out, linear(0, 0.35 16%, 0.88 38%, 1.03 62%, 1);
+        :is(.stMain,[role="dialog"]) :is(button[kind="primary"],button[data-testid="stBaseButton-primaryFormSubmit"],
+          button[kind="secondary"],button[data-testid="stBaseButton-secondaryFormSubmit"],
+          [data-testid="stLinkButton"] a,[data-testid="stPopoverButton"],button[kind="tertiary"]) {
+          transition:background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, box-shadow 140ms ease-out, scale 160ms ease-out;
+          transition-timing-function:ease-out, ease-out, ease-out, ease-out, linear(0, 0.35 16%, 0.88 38%, 1.03 62%, 1);
         }
-        :is(.stMain,[role="dialog"]) button:is([kind="primary"],[data-testid="stBaseButton-primaryFormSubmit"]):active:not(:disabled) {
+        :is(.stMain,[role="dialog"]) :is(button[kind="primary"],button[data-testid="stBaseButton-primaryFormSubmit"],
+          button[kind="secondary"],button[data-testid="stBaseButton-secondaryFormSubmit"],
+          [data-testid="stLinkButton"] a,[data-testid="stPopoverButton"],button[kind="tertiary"]):active:not(:disabled) {
           scale:.98;
         }
       }
       .st-key-sample_chicken button {
-        min-height:44px; padding:.48rem 1.08rem; border-radius:999px;
-        border:1px solid color-mix(in oklab, #C7511E 30%, var(--meal-edge));
-        background:var(--meal-soft);
+        min-height:44px; padding:.46rem 1.02rem; border-radius:999px;
+        border:1px solid light-dark(rgba(199,81,30,.24), rgba(255,179,145,.28));
+        background:light-dark(#FDF5F0, rgba(199,81,30,.16));
         color:light-dark(#9E3910, #FFB391);
-        font-weight:650;
-        box-shadow:var(--lens-shadow);
+        font-weight:600;
+        box-shadow:0 1px 2px rgba(199,81,30,.08);
       }
       .st-key-sample_chicken button:hover:not(:disabled) {
-        background:var(--meal-selected);
-        border-color:color-mix(in oklab, #C7511E 48%, var(--meal-edge));
+        background:light-dark(#FAEBE2, rgba(199,81,30,.24));
+        border-color:light-dark(rgba(199,81,30,.38), rgba(255,179,145,.42));
       }
-      :where(.stMain,[role="dialog"]) button[kind="secondary"] {
-        background:var(--meal-soft);border:1px solid var(--meal-edge);color:var(--meal-ink);
-        border-radius:.85rem;
+      :where(.stMain,[role="dialog"]) :is(button[kind="secondary"],button[data-testid="stBaseButton-secondaryFormSubmit"],[data-testid="stLinkButton"] a) {
+        min-height:44px; background:var(--meal-soft); border:1px solid var(--meal-edge); color:var(--meal-ink);
+        border-radius:.85rem; font-weight:550;
         box-shadow:0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.22));
+      }
+      @media (hover:hover) and (pointer:fine) {
+        :where(.stMain,[role="dialog"]) :is(button[kind="secondary"],button[data-testid="stBaseButton-secondaryFormSubmit"],[data-testid="stLinkButton"] a):hover:not(:disabled) {
+          background:light-dark(#F7F6F2, #2C2C32);
+          border-color:light-dark(#D6D5CE, rgba(255,255,255,.16));
+          color:var(--meal-ink);
+        }
+        :is([class*="st-key-delete-"],[class*="st-key-discard-"]) button:hover:not(:disabled) {
+          background:light-dark(#FEF2F2, rgba(220,38,38,.16));
+          border-color:light-dark(#FECACA, rgba(248,113,113,.38));
+          color:light-dark(#B91C1C, #FCA5A5);
+        }
+      }
+      :where(.stMain,[role="dialog"]) [data-testid="stPopoverButton"] {
+        min-height:44px; border-radius:999px; padding:.35rem .84rem;
+        background:var(--glass-trough); border:1px solid var(--meal-edge); color:var(--dock-ink);
+        font-weight:550; box-shadow:none;
+      }
+      @media (hover:hover) and (pointer:fine) {
+        :where(.stMain,[role="dialog"]) [data-testid="stPopoverButton"]:hover:not(:disabled) {
+          background:var(--meal-soft); border-color:light-dark(#D6D5CE, rgba(255,255,255,.16));
+          color:var(--meal-ink); box-shadow:0 1px 2px light-dark(rgba(0,0,0,.05), rgba(0,0,0,.24));
+        }
       }
       :is(.stMain,[role="dialog"]) .stButtonGroup :is([role="radiogroup"],[role="group"]) {
         width:fit-content;max-width:100%;padding:3px;gap:2px;border-radius:999px;
@@ -197,11 +230,17 @@ def apply_mobile_style():
       .stMain .stMultiSelect [data-tag]:not([aria-disabled="true"]) {
         background:var(--meal-selected);color:var(--meal-ink);
       }
-      .stMain :is(.stMultiSelect, .stSelectbox) [data-focus-within]:not([data-invalid]),
-      .stMain .stTextInput [data-baseweb="input"]:focus-within {
-        border-color: #8D684F;
-        outline: 2px solid #BC9277;
+      :is(.stMain,[role="dialog"]) :is(.stMultiSelect, .stSelectbox) [data-focus-within]:not([data-invalid]),
+      :is(.stMain,[role="dialog"]) :is(.stTextInput,.stNumberInput,.stDateInput) [data-baseweb="input"]:focus-within {
+        border-color: light-dark(#111111, #E4E4E7);
+        outline: 2px solid light-dark(rgba(17,17,17,.14), rgba(255,255,255,.18));
         outline-offset: 1px;
+      }
+      :is(.stMain,[role="dialog"]) :is(.stTextInput,.stNumberInput,.stDateInput) [data-baseweb="input"],
+      :is(.stMain,[role="dialog"]) :is(.stSelectbox,.stMultiSelect) [data-baseweb="select"] > div {
+        background: var(--meal-card);
+        border-color: var(--meal-edge);
+        border-radius: .75rem;
       }
       .stButtonGroup [role="radiogroup"] {position:relative;isolation:isolate;touch-action:pan-y pinch-zoom;}
       .stButtonGroup [role="radio"] {touch-action:pan-y pinch-zoom;user-select:none;}
@@ -267,6 +306,10 @@ def apply_mobile_style():
         background:var(--glass-trough);border:1px solid var(--meal-edge);border-radius:.95rem;
         box-shadow:none;
       }
+      [data-testid="stExpander"] > details > summary {background:transparent;}
+      @media (hover:hover) and (pointer:fine) {
+        [data-testid="stExpander"] > details > summary:hover {background:light-dark(rgba(0,0,0,.028), rgba(255,255,255,.04));}
+      }
       :is(.st-key-day_strip,.st-key-training_calendar,.st-key-training_focus,[class*="st-key-hawker_card_"]) {padding:.9rem;}
       @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
         :root {--glass-rail:var(--meal-selected);--meal-card:var(--meal-selected);}
@@ -284,21 +327,31 @@ def apply_mobile_style():
       .cal-weekdays,[class*="st-key-cal_week_"] {display:grid !important;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;}
       .cal-weekdays {text-align:center;font-size:.72rem;font-weight:600;}
       [class*="st-key-cal_day_"] {min-width:0 !important;width:100% !important;}
-      [class*="st-key-cal_day_"] button {width:100%;min-height:54px;padding:3px 0;border:1px solid transparent;
-        background:color-mix(in oklab,var(--day-tone) 11%,var(--meal-card));color:var(--meal-ink);border-radius:.62rem;
-        box-shadow:inset 0 1px 0 light-dark(rgba(255,255,255,.55),rgba(255,255,255,.06));}
+      [class*="st-key-cal_day_"] button {width:100%;min-height:54px;padding:3px 0;
+        border:1px solid color-mix(in oklab,var(--day-tone) 18%,var(--meal-edge));
+        background:color-mix(in oklab,var(--day-tone) 8%,var(--meal-card));color:var(--meal-ink);border-radius:.7rem;
+        box-shadow:none;}
+      [class*="st-key-cal_day_"][class*="_rest"] button {
+        border-color:transparent;background:light-dark(#F6F5F1, rgba(255,255,255,.04));
+      }
+      @media (hover:hover) and (pointer:fine) {
+        [class*="st-key-cal_day_"]:not([class*="_selected"]) button:hover {
+          border-color:light-dark(#D6D5CE, rgba(255,255,255,.18));
+          background:color-mix(in oklab,var(--day-tone) 14%,var(--meal-card));
+        }
+      }
       @media (prefers-reduced-motion:no-preference) {
-        [class*="st-key-cal_day_"] button {transition:scale 140ms ease-out, box-shadow 140ms ease-out;}
+        [class*="st-key-cal_day_"] button {transition:scale 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;}
         [class*="st-key-cal_day_"] button:active {scale:.95;}
       }
       [class*="st-key-cal_day_"] button p {font-size:.69rem;line-height:1.15;white-space:normal;}
       [class*="st-key-cal_day_"] button em {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
         white-space:nowrap;clip-path:inset(50%);}
       [class*="st-key-cal_day_"] button strong {font-size:.95rem;font-variant-numeric:tabular-nums;}
-      [class*="st-key-cal_day_"][class*="_today"] button {border-color:color-mix(in oklab,var(--meal-ink) 78%,transparent);}
+      [class*="st-key-cal_day_"][class*="_today"] button {border:1.5px solid light-dark(#111111,#FFFFFF);}
       [class*="st-key-cal_day_"][class*="_selected"] button {
-        background:color-mix(in oklab,var(--day-tone) 78%,#14201B);color:#FFFFFF;
-        box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px rgba(15,23,42,.12), 0 5px 14px color-mix(in oklab,var(--day-tone) 32%,transparent);
+        background:color-mix(in oklab,var(--day-tone) 84%,#141414);color:#FFFFFF;border-color:transparent;
+        box-shadow:0 2px 8px color-mix(in oklab,var(--day-tone) 28%,transparent);
       }
       [class*="st-key-cal_day_"][class*="_strength"],.focus-badge.strength {--day-tone:#D96B38;}
       [class*="st-key-cal_day_"][class*="_cardio"],.focus-badge.cardio {--day-tone:#2E7CF6;}
@@ -313,16 +366,24 @@ def apply_mobile_style():
         padding:.42rem 0;border-top:1px solid light-dark(rgba(28,44,62,.09),rgba(235,242,247,.16));font-size:1rem;line-height:1.45;}
       .focus-exercises li span + span {text-align:end;color:var(--dock-ink);font-size:.88rem;font-variant-numeric:tabular-nums;}
       .st-key-session_meta {gap:.55rem;}
-      .st-key-session_meta button {min-height:44px;background:transparent;border-color:transparent;color:var(--dock-ink);}
-      .st-key-session_meta button p {font-size:.875rem;}
+      .st-key-session_meta [data-testid="stPopoverButton"] p {font-size:.86rem;}
       .st-key-training_focus {gap:.4rem;}
       .st-key-focus_actions {
         display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch;
       }
       .st-key-focus_actions > div {min-width:0;}
-      .st-key-leave_practice button {color:var(--dock-ink);}
-      .st-key-move_choices button {border-radius:1.5rem;min-height:44px;}
-      .st-key-training_sources button {font-size:.86rem;text-decoration:underline;text-underline-offset:.22em;}
+      .st-key-focus_actions button {min-height:46px;height:100%;}
+      .st-key-leave_practice button, .st-key-training_sources button {
+        min-height:44px; padding:.3rem .72rem; border-radius:999px; color:var(--dock-ink); font-weight:500;
+      }
+      @media (hover:hover) and (pointer:fine) {
+        .st-key-leave_practice button:hover, .st-key-training_sources button:hover {
+          background:light-dark(rgba(0,0,0,.045), rgba(255,255,255,.07));
+          color:var(--meal-ink);
+        }
+      }
+      .st-key-move_choices button {border-radius:999px;min-height:44px;padding-inline:.9rem;}
+      .st-key-training_sources button {font-size:.86rem;}
       .st-key-day_strip :is([data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"]) {
         margin-bottom: 0;
       }
@@ -372,17 +433,14 @@ def apply_mobile_style():
         font-family: inherit; white-space: pre-wrap; overflow-wrap: anywhere;
       }
       :is(.st-key-day_strip,.st-key-mituan_panel) button[kind="tertiary"] {
-        min-height:44px; padding:.35rem .7rem; border:1px solid var(--meal-edge); border-radius:999px;
-        background:var(--glass-rail); color:var(--dock-ink); font-weight:550;
+        min-height:44px; padding:.35rem .85rem; border:1px solid var(--meal-edge); border-radius:999px;
+        background:var(--meal-soft); color:var(--meal-ink); font-weight:550;
+        box-shadow:0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.22));
       }
       @media (hover:hover) and (pointer:fine) {
-        :is(.st-key-sync_health,.st-key-sync_health_done,.st-key-session_nutrition) button:not(:disabled):hover {
-          background:var(--meal-selected);box-shadow:0 2px 6px rgba(15,23,42,.10);
-        }
-      }
-      @media (prefers-reduced-motion:no-preference) {
-        :is(.st-key-sync_health,.st-key-sync_health_done,.st-key-session_nutrition) button {
-          transition:background-color 140ms ease-out,box-shadow 140ms ease-out;
+        :is(.st-key-sync_health,.st-key-sync_health_done) button:not(:disabled):hover {
+          background:light-dark(#F7F6F2, #2C2C32);
+          border-color:light-dark(#D6D5CE, rgba(255,255,255,.16));
         }
       }
       .st-key-day_strip .st-key-sync_health_done button {color:light-dark(#1E8E6E,#85DBBD);}
@@ -691,7 +749,7 @@ def meal_history(records, day=None, *, db_path=None):
 def _delete_history_entry(meal_id, db_path):
     confirming = st.session_state.get("delete_diary_entry") == meal_id
     if not confirming:
-        st.button(tr("删除这餐", "Delete meal"), key=f"delete-meal-{meal_id}",
+        st.button(tr("删除这餐", "Delete meal"), icon=":material/delete:", key=f"delete-meal-{meal_id}",
                   on_click=st.session_state.update, args=({"delete_diary_entry": meal_id},))
         return
     st.caption(tr("删除后，当天的营养合计也会更新。", "Deleting this meal also updates the day's totals."))

@@ -109,7 +109,7 @@ def _show_card(card, request_id, today, db_path, cap):
             st.caption(tr(f"线上菜单 S${price:.2f} · 到店以档口菜单为准", f"Online menu S${price:.2f} · Check the stall price"))
         side_key = show_booster(card.get("booster"), totals, request_id)
         with st.container(key=f"hawker_actions_{card['id']}", horizontal=True, gap="xsmall"):
-            st.link_button(tr("Google Maps 怎么走", "Google Maps directions"), card["maps_url"], width="stretch")
+            st.link_button(tr("Google Maps 怎么走", "Google Maps directions"), card["maps_url"], icon=":material/directions:", width="stretch")
             if st.button(tr("就吃这个", "Add to meal draft"), key=f"radar_add_{request_id}", type="primary", width="stretch"):
                 try:
                     return add_nearby_draft(db_path, card["id"], today, draft_id=request_id, side_key=side_key, budget_limit=cap,

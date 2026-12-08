@@ -36,7 +36,21 @@
     scroll-margin-block:4rem;color:var(--meal-ink);
 }
 .st-key-mituan_question input::placeholder {color:var(--dock-ink);opacity:1;}
-.st-key-mituan_question + div button {min-height:44px;}
+.st-key-mituan_question + div button {
+    min-height:44px; border-radius:.85rem; font-weight:600;
+    background:light-dark(#111111, #F4F4F5); color:light-dark(#FFFFFF, #111111); border-color:transparent;
+}
+@media (hover:hover) and (pointer:fine) {
+    .st-key-mituan_question + div button:hover:not(:disabled) {
+        background:light-dark(#262626, #E4E4E7); color:light-dark(#FFFFFF, #111111); border-color:transparent;
+    }
+}
+.st-key-mituan_actions .stButton button {
+    padding-inline:.72rem; border-radius:.85rem;
+    border:1px solid var(--meal-edge);
+    background:var(--meal-soft);
+    box-shadow:0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.22));
+}
 .st-key-mituan_panel {overflow-wrap:break-word;}
 [data-testid="stDialog"]:has(.st-key-mituan_panel) {
     background:rgba(0,0,0,.32);
@@ -49,9 +63,14 @@
     border-radius:1.25rem;
     box-shadow:0 20px 50px -12px light-dark(rgba(0,0,0,.16), rgba(0,0,0,.55));
 }
-[role="dialog"]:has(.st-key-mituan_panel) button[aria-label="Close"] {
-    width:44px; height:44px; top:.55rem; inset-inline-end:.65rem;
-    display:grid; place-items:center;
+[role="dialog"] button[aria-label="Close"] {
+    width:44px; height:44px; top:.55rem; inset-inline-end:.6rem;
+    display:grid; place-items:center; border-radius:999px; color:var(--dock-ink);
+}
+@media (hover:hover) and (pointer:fine) {
+    [role="dialog"] button[aria-label="Close"]:hover {
+        background:var(--glass-trough); color:var(--meal-ink);
+    }
 }
 .st-key-hawker_radar .hawker-card {line-height:1.48; min-width:0; overflow-wrap:anywhere;}
 .hawker-card :is(h4,p,blockquote) {margin:0;padding:0;}
@@ -79,7 +98,7 @@
     display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1.23fr); align-items:stretch;
 }
 [class*="st-key-hawker_actions_"] [data-testid="stElementContainer"] {min-width:0 !important; width:100% !important;}
-.st-key-hawker_radar [class*="st-key-hawker_actions_"] :is(button,a) {min-height:48px; white-space:normal; line-height:1.25;}
+.st-key-hawker_radar [class*="st-key-hawker_actions_"] :is(button,a) {min-height:48px; height:100%; white-space:normal; line-height:1.25;}
 [class*="st-key-hawker_actions_"] :is(.stMarkdownEllipsis,.stMarkdownEllipsis p) {
     white-space:normal; text-wrap:balance; overflow:visible; text-overflow:clip;
 }
