@@ -38,18 +38,16 @@
 .st-key-mituan_question input::placeholder {color:var(--dock-ink);opacity:1;}
 .st-key-mituan_question + div button {min-height:44px;}
 .st-key-mituan_panel {overflow-wrap:break-word;}
+[data-testid="stDialog"]:has(.st-key-mituan_panel) {
+    background:rgba(0,0,0,.32);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
 [role="dialog"]:has(.st-key-mituan_panel) {
     color-scheme:var(--meal-dialog-scheme, light dark);
-    background:light-dark(linear-gradient(175deg, rgba(244,247,252,.96) 0%, rgba(234,240,249,.94) 100%),
-                          linear-gradient(175deg, rgba(24,32,46,.96) 0%, rgba(16,22,33,.95) 100%));
-    -webkit-backdrop-filter:blur(30px) saturate(195%);backdrop-filter:blur(30px) saturate(195%);
+    background:var(--meal-card);
     border:1px solid var(--meal-edge);
-    border-top:1.5px solid var(--glass-glint);
-    box-shadow:
-        inset 0 2.5px 1px var(--glass-glint),
-        inset 0 -2px 3px var(--glass-refract-cool),
-        0 -8px 32px rgba(15,23,42,.14),
-        0 18px 44px rgba(15,23,42,.20);
+    border-radius:1.25rem;
+    box-shadow:0 20px 50px -12px light-dark(rgba(0,0,0,.16), rgba(0,0,0,.55));
 }
 [role="dialog"]:has(.st-key-mituan_panel) button[aria-label="Close"] {
     width:44px; height:44px; top:.55rem; inset-inline-end:.65rem;
@@ -100,27 +98,27 @@
     align-self:center; width:100%; max-width:33rem;
 }
 .st-key-hawker_radar [class*="st-key-radar_landmarks_"] .stButtonGroup :is([role="radiogroup"],[role="group"]) {
-    display:inline-flex;flex-wrap:wrap;gap:5px;padding:5px;border-radius:1.15rem;
-    background:var(--glass-trough);border:1px solid var(--rail-edge);
-    box-shadow:var(--trough-shadow);
+    display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;
+    background:var(--glass-track);border:1px solid var(--rail-edge);
+    box-shadow:none;
 }
 .st-key-hawker_radar [class*="st-key-radar_landmarks_"] button {
-    min-height:44px;padding-inline:.95rem;border-radius:999px;font-weight:650;
+    min-height:44px;padding-inline:.9rem;border-radius:999px;
 }
 .st-key-phone_dock::before {
-    content:"";position:absolute;z-index:-1;top:-1.55rem;left:-1rem;right:-1rem;bottom:-.85rem;pointer-events:none;
+    content:"";position:absolute;z-index:-1;top:-1.55rem;left:-1rem;right:-1rem;bottom:-.65rem;pointer-events:none;
     opacity:0;
-    background:linear-gradient(180deg,light-dark(rgba(232,237,245,.96),rgba(13,18,27,.96)) 0%,
-        light-dark(rgba(232,237,245,.86),rgba(13,18,27,.86)) 58%,transparent 100%);
-    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
-    mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
+    background:linear-gradient(180deg,light-dark(rgba(246,246,244,.94),rgba(17,17,19,.94)) 0%,
+        light-dark(rgba(246,246,244,.38),rgba(17,17,19,.42)) 52%,transparent 100%);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    mask-image:linear-gradient(180deg,#000 44%,transparent 100%);
 }
 @media (min-width:641px) {
     .st-key-phone_dock::before {
         left:-7.5rem;right:-7.5rem;
-        -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
+        -webkit-mask-image:linear-gradient(180deg,#000 44%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
         -webkit-mask-composite:source-in;
-        mask-image:linear-gradient(180deg,#000 62%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
+        mask-image:linear-gradient(180deg,#000 44%,transparent 100%),linear-gradient(90deg,transparent 0%,#000 8%,#000 92%,transparent 100%);
         mask-composite:intersect;
     }
 }
@@ -130,42 +128,61 @@
 .stMain {scroll-padding-top:calc(var(--meal-header-overlap, 0px) + 4.4rem);}
 .meal-nav-row {
     display:grid; grid-template-columns:minmax(0,1fr) max-content; align-items:stretch;
-    gap:clamp(.45rem,2vw,.75rem);
+    gap:clamp(.45rem,2vw,.65rem);
 }
+/* Airy thin floating glass chrome modeled on dinggao.design (bg-white/86 + hair-thin ring + soft lift). */
 .meal-dock, .meal-coach-entry {
     position:relative; overflow:hidden;
     box-sizing:border-box; padding:4px; border-radius:999px; border:1px solid var(--rail-edge);
     background:var(--glass-rail);
     box-shadow:
-        inset 0 2.5px 1px var(--glass-glint),
-        inset 1.5px -2px 2px var(--glass-refract-cool),
-        inset -1.5px -1px 2px var(--glass-refract-warm),
-        0 2px 0 light-dark(rgba(255,255,255,.78), rgba(255,255,255,.06)),
-        0 5px 12px rgba(15,23,42,.10),
-        0 14px 32px -6px rgba(15,23,42,.15),
-        0 4px 14px -2px rgba(199,81,30,.08);
-    -webkit-backdrop-filter:blur(28px) saturate(200%); backdrop-filter:blur(28px) saturate(200%);
+        inset 0 1px 0 var(--glass-glint),
+        0 2px 12px light-dark(rgba(0,0,0,.045), rgba(0,0,0,.28)),
+        0 8px 28px -6px light-dark(rgba(0,0,0,.055), rgba(0,0,0,.36));
+    -webkit-backdrop-filter:blur(22px) saturate(140%); backdrop-filter:blur(22px) saturate(140%);
     touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
 }
+.meal-dock[data-refract="on"] {
+    -webkit-backdrop-filter:url(#meal-dock-refract) blur(10px) saturate(140%);
+    backdrop-filter:url(#meal-dock-refract) blur(10px) saturate(140%);
+}
+.meal-coach-entry[data-refract="on"] {
+    -webkit-backdrop-filter:url(#meal-coach-refract) blur(10px) saturate(140%);
+    backdrop-filter:url(#meal-coach-refract) blur(10px) saturate(140%);
+}
+/* Whisper-thin 1px directional glass rim specular (no thick plastic bevel). */
+.meal-dock::before, .meal-coach-entry::before {
+    content:""; position:absolute; inset:0; padding:1px; border-radius:inherit; pointer-events:none; z-index:3;
+    background:linear-gradient(142deg,
+        light-dark(rgba(255,255,255,.92), rgba(255,255,255,.24)) 0%,
+        transparent 38%,
+        transparent 66%,
+        light-dark(rgba(255,255,255,.64), rgba(255,255,255,.16)) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite:exclude;
+}
+/* Subtle damped pointer sheen on hover only. */
 .meal-dock::after, .meal-coach-entry::after {
     content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:2;
-    background:radial-gradient(circle 110px at var(--gx, 50%) var(--gy, 18%),
-        light-dark(rgba(255,255,255,.62), rgba(206,228,255,.22)) 0%,
-        light-dark(rgba(160,206,255,.16), rgba(112,174,255,.08)) 42%, transparent 74%);
-    opacity:var(--glint-on, .55);
+    background:radial-gradient(circle 88px at var(--gx, 50%) var(--gy, 20%),
+        light-dark(rgba(255,255,255,.46), rgba(255,255,255,.10)) 0%, transparent 72%);
+    opacity:var(--glint-on, 0);
+}
+@media (prefers-reduced-transparency:reduce) {
+    .meal-dock[data-refract="on"], .meal-coach-entry[data-refract="on"] {
+        -webkit-backdrop-filter:none; backdrop-filter:none;
+    }
 }
 @supports (container-type:scroll-state) {
     .st-key-phone_dock {container:glass-nav / scroll-state;}
     @container glass-nav scroll-state(stuck: top) {
         .meal-dock,.meal-coach-entry {
             box-shadow:
-                inset 0 2.5px 1px var(--glass-glint),
-                inset 1.5px -2px 2px var(--glass-refract-cool),
-                inset -1.5px -1px 2px var(--glass-refract-warm),
-                0 2px 0 light-dark(rgba(255,255,255,.82), rgba(255,255,255,.08)),
-                0 6px 16px rgba(15,23,42,.13),
-                0 18px 38px -6px rgba(15,23,42,.19),
-                0 5px 16px -2px rgba(199,81,30,.10);
+                inset 0 1px 0 var(--glass-glint),
+                0 4px 16px light-dark(rgba(0,0,0,.06), rgba(0,0,0,.36)),
+                0 12px 32px -6px light-dark(rgba(0,0,0,.08), rgba(0,0,0,.44));
         }
     }
 }
@@ -174,35 +191,28 @@
     position:relative; z-index:1; display:flex; align-items:center; justify-content:center;
     gap:clamp(2px,1vw,7px); min-width:0; min-height:44px; margin:0; padding:2px;
     appearance:none; border-radius:999px;
-    color:var(--dock-ink); font:650 .82rem/1 var(--meal-font, system-ui, sans-serif); white-space:nowrap; cursor:pointer;
+    color:var(--dock-ink); font:600 .82rem/1 var(--meal-font, system-ui, sans-serif); white-space:nowrap; cursor:pointer;
 }
 .meal-dock button {background:transparent;border:0;}
 .meal-coach-entry {
-    padding-inline:clamp(.58rem,2.4vw,.98rem);touch-action:manipulation;
-    background:light-dark(linear-gradient(180deg,#FFFFFF 0%,#F3F7FE 68%,#E8F0FC 100%),
-                          linear-gradient(180deg,#3D4E66 0%,#2B384B 100%));
+    padding-inline:clamp(.58rem,2.4vw,.95rem);touch-action:manipulation;
+    background:var(--glass-rail);
 }
-.meal-dock button.is-lit {color:light-dark(#A34118,#FFB38B);}
+.meal-dock button.is-lit {color:light-dark(#111111,#FFFFFF); font-weight:650;}
 .meal-dock button:focus-visible, .meal-coach-entry:focus-visible {outline:2px solid var(--meal-focus); outline-offset:-2px;}
-.dock-icon {display:grid; place-items:center; font:400 21px/1 "Material Symbols Rounded";
+.dock-icon {display:grid; place-items:center; font:400 20px/1 "Material Symbols Rounded";
     font-feature-settings:"liga"; -webkit-font-smoothing:antialiased;}
 .meal-coach-entry .mituan-face {font-size:.39px;}
+/* Light matte-white indicator pill inside the translucent glass dock (never double-frosted). */
 .dock-lens {
     position:absolute; pointer-events:none; left:4px; top:4px; bottom:4px; z-index:0; overflow:hidden;
     width:calc((100% - 8px)/3); box-sizing:border-box; border-radius:999px;
     transform:translateX(calc(var(--slot,0) * 100%));
-    background:light-dark(linear-gradient(180deg,#FFFFFF 0%,#F7FAFF 58%,#E8F1FF 100%),
-                          linear-gradient(180deg,#5C6F8B 0%,#3F4F67 100%));
-    border:1px solid light-dark(rgba(15,23,42,.09),rgba(220,235,255,.32));
-    box-shadow:var(--lens-shadow);
+    background:light-dark(#F3F2EE, #323238);
+    border:1px solid light-dark(rgba(0,0,0,.04),rgba(255,255,255,.08));
+    box-shadow:0 1px 2px light-dark(rgba(0,0,0,.05), rgba(0,0,0,.28));
 }
-.dock-lens::after {
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-    background:linear-gradient(122deg, transparent 18%,
-        light-dark(rgba(255,255,255,.88), rgba(255,255,255,.24)) 44%,
-        light-dark(rgba(148,200,255,.26), rgba(132,190,255,.16)) 53%,
-        transparent 68%);
-}
+.dock-lens::after {display:none;}
 @media (hover:hover) and (pointer:fine) {
     .meal-coach-entry:hover {
         background:var(--meal-selected);
@@ -246,10 +256,10 @@
     .st-key-mituan_actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;}
     .st-key-mituan_actions > div {min-width:0;}
     .st-key-mituan_actions .stButton button {
-        padding-inline:.65rem;border-radius:1rem;
+        padding-inline:.65rem;border-radius:.85rem;
         border:1px solid var(--meal-edge);
         background:var(--meal-soft);
-        box-shadow:var(--lens-shadow);
+        box-shadow:0 1px 2px light-dark(rgba(0,0,0,.04), rgba(0,0,0,.22));
     }
 }
 @keyframes mituan-nod {0%,100% {transform:rotate(0);} 35% {transform:rotate(-9deg) translateY(-1px);} 70% {transform:rotate(5deg);}}

@@ -102,41 +102,143 @@ export default function ({parentElement, data, setTriggerValue}) {
   paint(active);
   nav.classList.remove("is-dragging");
 
-  // Exponentially damped optical glint across the crystal dock (respects reduced motion).
+  // Exponentially damped pure-white specular sheen across the crystal dock.
   const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const reducedTransparency = window.matchMedia?.("(prefers-reduced-transparency: reduce)")?.matches;
   let glintRaf = 0;
   if (!reducedMotion) {
     const restX = ((active + 0.5) / buttons.length) * 100;
-    const state = {x: restX, y: 18, tx: restX, ty: 18, active: false};
+    const state = {x: restX, y: 20, tx: restX, ty: 20, on: 0, ton: 0};
     const tickGlint = () => {
       glintRaf = 0;
       if (events.signal.aborted) return;
       state.x += (state.tx - state.x) * 0.14;
       state.y += (state.ty - state.y) * 0.14;
+      state.on += (state.ton - state.on) * 0.14;
       nav.style.setProperty("--gx", state.x.toFixed(2) + "%");
       nav.style.setProperty("--gy", state.y.toFixed(2) + "%");
-      nav.style.setProperty("--glint-on", state.active ? "0.92" : "0.58");
-      if (Math.abs(state.tx - state.x) > 0.15 || Math.abs(state.ty - state.y) > 0.15) {
+      nav.style.setProperty("--glint-on", state.on.toFixed(3));
+      if (Math.abs(state.tx - state.x) > 0.15 || Math.abs(state.ty - state.y) > 0.15 || Math.abs(state.ton - state.on) > 0.01) {
         glintRaf = requestAnimationFrame(tickGlint);
       }
     };
     const nudgeGlint = () => { if (!glintRaf) glintRaf = requestAnimationFrame(tickGlint); };
     nav.style.setProperty("--gx", restX.toFixed(2) + "%");
-    nav.style.setProperty("--gy", "18%");
+    nav.style.setProperty("--gy", "20%");
+    nav.style.setProperty("--glint-on", "0");
     listen("pointermove", e => {
       const r = nav.getBoundingClientRect();
       if (!r.width || !r.height) return;
       state.tx = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
       state.ty = Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100));
-      state.active = true;
+      state.ton = 0.52;
       nudgeGlint();
     });
     listen("pointerleave", () => {
       state.tx = restX;
-      state.ty = 18;
-      state.active = false;
+      state.ty = 20;
+      state.ton = 0;
       nudgeGlint();
     });
+  }
+
+  // Real capsule-bevel optical edge refraction (progressive enhancement for Chromium).
+  const canRefract = !reducedTransparency
+    && typeof CSS !== "undefined" && CSS.supports?.("backdrop-filter", "url(#x)")
+    && /Chrome|Chromium|Edg/.test(navigator.userAgent)
+    && !/Firefox|OPR/.test(navigator.userAgent);
+  let lensObserver = null;
+  if (canRefract) {
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    let svg = document.getElementById("meal-lens-svg-defs");
+    if (!svg) {
+      svg = document.createElementNS(SVG_NS, "svg");
+      svg.id = "meal-lens-svg-defs";
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = "position:fixed;width:0;height:0;pointer-events:none;overflow:hidden";
+      document.body.appendChild(svg);
+    }
+    const buildCapsuleMap = (w, h, bevel) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+      const img = ctx.createImageData(w, h);
+      const d = img.data;
+      const r = h * 0.5;
+      const left = r;
+      const right = Math.max(r, w - r);
+      for (let y = 0; y < h; y++) {
+        const py = y + 0.5;
+        for (let x = 0; x < w; x++) {
+          const px = x + 0.5;
+          const cx = px < left ? left : (px > right ? right : px);
+          const vx = px - cx;
+          const vy = py - r;
+          const dist = Math.hypot(vx, vy);
+          const edgeDist = r - dist;
+          let R = 128, G = 128;
+          if (edgeDist < bevel && dist > 0.001) {
+            const u = Math.max(0, Math.min(1, 1 - edgeDist / bevel));
+            const mag = Math.pow(u, 1.85);
+            const nx = vx / dist;
+            const ny = vy / dist;
+            R = Math.max(0, Math.min(255, Math.round(128 - nx * mag * 127)));
+            G = Math.max(0, Math.min(255, Math.round(128 - ny * mag * 127)));
+          }
+          const idx = (y * w + x) * 4;
+          d[idx] = R;
+          d[idx + 1] = G;
+          d[idx + 2] = 128;
+          d[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return canvas.toDataURL("image/png");
+    };
+    const lensCache = {};
+    const updateFilter = (el, filterId) => {
+      const rect = el.getBoundingClientRect();
+      const w = Math.round(rect.width);
+      const h = Math.round(rect.height);
+      if (w < 24 || h < 24) return;
+      const key = `${w}x${h}`;
+      if (lensCache[filterId] === key && document.getElementById(filterId)) {
+        el.dataset.refract = "on";
+        return;
+      }
+      lensCache[filterId] = key;
+      const bevel = Math.min(9, h * 0.20);
+      const mapUrl = buildCapsuleMap(w, h, bevel);
+      if (!mapUrl) return;
+      let filter = document.getElementById(filterId);
+      if (!filter) {
+        filter = document.createElementNS(SVG_NS, "filter");
+        filter.id = filterId;
+        svg.appendChild(filter);
+      }
+      filter.setAttribute("x", "0");
+      filter.setAttribute("y", "0");
+      filter.setAttribute("width", String(w));
+      filter.setAttribute("height", String(h));
+      filter.setAttribute("filterUnits", "userSpaceOnUse");
+      filter.setAttribute("primitiveUnits", "userSpaceOnUse");
+      filter.setAttribute("color-interpolation-filters", "sRGB");
+      filter.innerHTML =
+        `<feGaussianBlur in="SourceGraphic" stdDeviation="0.9" result="soft"/>` +
+        `<feImage href="${mapUrl}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+        `<feDisplacementMap in="soft" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G"/>`;
+      el.dataset.refract = "on";
+    };
+    const syncLenses = () => {
+      updateFilter(nav, "meal-dock-refract");
+      updateFilter(coach, "meal-coach-refract");
+    };
+    lensObserver = new ResizeObserver(syncLenses);
+    lensObserver.observe(nav);
+    lensObserver.observe(coach);
+    syncLenses();
   }
 
   const gestureEvents = {capture: true, signal: events.signal};
@@ -252,6 +354,7 @@ export default function ({parentElement, data, setTriggerValue}) {
   });
   const release = () => {
     if (glintRaf) cancelAnimationFrame(glintRaf);
+    lensObserver?.disconnect();
     endDrag();
     events.abort();
     headerSize.disconnect();

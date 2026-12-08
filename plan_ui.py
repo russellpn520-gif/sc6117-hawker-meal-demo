@@ -484,7 +484,7 @@ def training_plan(profile, today, days, db_path, *, eaten=None, incomplete=False
     logs = {r["date"]: r for r in read_logs(monday, today + timedelta(days=13), db_path=db_path)}
     with st.container(horizontal=True, vertical_alignment="center", key="training_header"):
         st.header(tr("训练安排", "Training schedule"))
-        settings_clicked = st.button(tr("⚙ 课表设置", "⚙ Schedule settings"), key="calendar_settings")
+        settings_clicked = st.button(tr("课表设置", "Schedule settings"), icon=":material/tune:", key="calendar_settings")
     setup = st.session_state.pop("edit_training_setup", False) or settings_clicked
     if not profile.training and not st.session_state.get("offered_training_setup"):
         st.session_state.offered_training_setup = True

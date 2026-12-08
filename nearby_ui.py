@@ -24,14 +24,15 @@ _LOCATION = st.components.v2.component(
     "hawker_location",
     html="""<button type="button"></button><small aria-live="polite" role="status"></small>
     <style>
-    button{font:650 .9rem/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;min-height:44px;border-radius:999px;
-    background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(238,244,252,.88) 100%);
-    color:#141922;border:1px solid rgba(15,23,42,.12);padding:.42rem .95rem;cursor:pointer;
-    box-shadow:inset 0 2px 1px rgba(255,255,255,1),inset 1px -1.5px 2px rgba(96,166,255,.26),0 2px 5px rgba(15,23,42,.10),0 6px 14px -4px rgba(15,23,42,.12);
-    transition:scale 160ms ease-out,box-shadow 160ms ease-out}
-    button:active{scale:.96}
+    button{font:600 .88rem/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;min-height:44px;border-radius:999px;
+    background:#FFFFFF;
+    color:#111111;border:1px solid #E6E5DF;padding:.4rem .9rem;cursor:pointer;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+    transition:scale 160ms ease-out,background-color 140ms ease-out,border-color 140ms ease-out}
+    button:hover{background:#F7F6F2;border-color:#D8D7D0}
+    button:active{scale:.97}
     button:focus-visible{outline:3px solid #A34722;outline-offset:2px}
-    small{display:block;font:.84rem/1.4 system-ui,sans-serif;margin-top:.25rem;color:#424D5E}
+    small{display:block;font:.84rem/1.4 system-ui,sans-serif;margin-top:.25rem;color:#575652}
     small:empty{display:none}
     </style>""",
     js=Path(__file__).with_name("nearby_location.js").read_text(encoding="utf-8"),
@@ -189,7 +190,7 @@ def nearby_dinner(state, today, db_path, budget_sgd=None, target=None, controls=
                 count = (options["total"] + 2) // 3
                 radar["page"] = (radar.get("page", 0) + 1) % count
 
-            st.button(tr("换一批 ↻", "More picks ↻"), key="hawker_next", on_click=next_set)
+            st.button(tr("换一批", "More picks"), icon=":material/refresh:", key="hawker_next", on_click=next_set)
         with st.expander(tr("清洗安排与营业时间", "Cleaning dates and opening hours")):
             st.write(tr(f"清洗表更新于 {NEA_SNAPSHOT_DATE}。校园食堂另有校历，出发前可在 Google Maps 查看营业时间，点单时以档口菜单为准。",
                         f"Cleaning schedule as of {NEA_SNAPSHOT_DATE}. Campus canteens have their own calendar. Check Google Maps for hours and the stall menu for prices."))

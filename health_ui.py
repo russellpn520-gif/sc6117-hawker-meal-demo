@@ -64,8 +64,9 @@ def _sync_panel(day, db_path, health):
 
 
 def sync_button(day, db_path, health):
-    label = tr("✓ 已同步健康", "✓ Health synced") if health else tr("↻ 同步健康数据", "↻ Sync health")
-    if st.button(label, key="sync_health_done" if health else "sync_health", type="tertiary"):
+    label = tr("已同步健康", "Health synced") if health else tr("同步健康数据", "Sync health")
+    icon = ":material/check_circle:" if health else ":material/sync:"
+    if st.button(label, icon=icon, key="sync_health_done" if health else "sync_health", type="tertiary"):
         st.dialog(tr("获取个人健康数据", "Sync personal health data"))(_sync_panel)(day, db_path, health)
 
 
