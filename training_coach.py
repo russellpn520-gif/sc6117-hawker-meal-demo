@@ -153,13 +153,64 @@ def already_logged(db, day):
     return db.execute("SELECT 1 FROM training_log WHERE day=?", (day.isoformat(),)).fetchone() is not None
 
 
-def _template(profile):
-    prefs = profile.training
+def _strength_exercises(prefs, theme):
+    if theme in SPLITS:
+        count = 2 if prefs.minutes == 10 else 3 if prefs.minutes == 20 else 4
+        return split_exercises(prefs.equipment, theme)[:count]
     exercises = ["squat", "wall_push"]
     if prefs.minutes >= 20:
         exercises.append("curl" if prefs.equipment == "dumbbells" else "heel_raise")
-    sets = 2 if prefs.minutes >= 20 and profile.activity in {"regular", "athlete"} else 1
-    return exercises, sets
+    if prefs.minutes >= 45:
+        exercises.append(MOVEMENTS[prefs.equipment]["back"][0].split("|")[0])
+    return exercises
+
+
+# Session work sets (warm-up excluded). These are product defaults within the
+# chosen time budget, not a clinical dose or a prediction of lifting ability.
+_STRENGTH_MINUTES = (10, 20, 30, 45, 60)
+_WORK_SETS = (
+    (2, 3, 5, 6, 8),     # inactive
+    (2, 5, 7, 9, 11),    # occasional
+    (2, 6, 9, 12, 16),   # regular
+    (2, 6, 10, 14, 16),  # athlete
+)
+_ACTIVITY_LEVEL = {"inactive": 0, "occasional": 1, "regular": 2, "athlete": 3}
+
+
+def _completed_comfortably(record, key):
+    actual = record["actuals"][key]
+    target = record["targets"].get(key)
+    return (record["status"] == "comfortable" and target is not None
+            and len(actual) >= target["sets"] and min(s["reps"] for s in actual) >= target["reps"])
+
+
+def _strength_dose(profile, key, position, count, recent_logs):
+    prefs = profile.training
+    level = _ACTIVITY_LEVEL[profile.activity]
+    # Height and weight only moderate an unfamiliar starting dose. Actual
+    # exercise performance is better evidence, especially for bodyweight work.
+    if not recent_logs and (profile.bmi < 18.5 or
+                            (level <= 1 and prefs.equipment == "bodyweight" and profile.bmi >= 30)):
+        level = max(0, level - 1)
+        initial_reps = 6
+    else:
+        initial_reps = (6, 8, 8, 10)[level]
+        if level < 2 and len(recent_logs) >= 3 and all(_completed_comfortably(r, key) for r in recent_logs[-3:]):
+            level += 1
+    total = _WORK_SETS[level][_STRENGTH_MINUTES.index(prefs.minutes)]
+    sets, extra = divmod(total, count)
+    return min(4, sets + int(position < extra)), initial_reps
+
+
+def _phase(since, day, past_two):
+    week = (day - since).days // 7 + 1
+    if week % 4 == 0 or [r["status"] for r in past_two] == ["challenging", "challenging"]:
+        return "deload"
+    if past_two:
+        latest = past_two[-1]
+        if latest["status"] == "missed" or (day - date.fromisoformat(latest["date"])).days >= 14:
+            return "return"
+    return "strength"
 
 
 def _session(profile, day, active, history, lang):
@@ -169,12 +220,9 @@ def _session(profile, day, active, history, lang):
     if day not in active or day < prefs.since:
         return base
     past = [r for r in history if prefs.since.isoformat() <= r["date"] < day.isoformat()]
-    recent = past[-1] if past else {}
-    days_since = (day - date.fromisoformat(recent["date"])).days if recent else 0
     week = (day - prefs.since).days // 7 + 1
-    recent_difficult = [r["status"] for r in past[-2:]] == ["challenging", "challenging"]
-    lighter = week % 4 == 0 or recent_difficult
-    recovering = recent.get("status") == "missed" or days_since >= 14
+    mode = _phase(prefs.since, day, past[-2:])
+    lighter, recovering = mode == "deload", mode == "return"
     theme = training_theme(profile, day, active)
     base["theme"] = theme
     if theme in CARDIO:
@@ -186,38 +234,51 @@ def _session(profile, day, active, history, lang):
         duration = min(prefs.minutes, max(10, round(prefs.minutes * .7))) if lighter or recovering else prefs.minutes
         return {**base, "mode": "cardio", "intensity": level, "week": week, "minutes": duration,
                 "planned_minutes": duration}
-    exercises, sets = _template(profile)
-    if theme in SPLITS:
-        exercises = split_exercises(prefs.equipment, theme)[:2 if prefs.minutes == 10 else 4 if prefs.minutes >= 30 else 3]
-        sets = min(3, max(1, (prefs.minutes - 4) // (3 * len(exercises))))
-        if profile.activity in {"inactive", "occasional"}:
-            sets = min(2, sets)
-    mode = "deload" if lighter else "return" if recovering else "strength"
-    for key in exercises:
-        baseline = 6 if profile.activity in {"inactive", "occasional"} else 8
+    exercises = _strength_exercises(prefs, theme)
+    cutoff = (day - timedelta(days=28)).isoformat()
+    phases = {r["date"]: _phase(prefs.since, date.fromisoformat(r["date"]), past[max(0, i - 2):i])
+              for i, r in enumerate(past) if r["date"] >= cutoff}
+    for position, key in enumerate(exercises):
+        recent = [r for r in past if r["date"] >= cutoff and r["actuals"].get(key)]
+        sets, baseline = _strength_dose(profile, key, position, len(exercises), recent)
         start_reps = max(4, baseline - 2) if lighter else baseline
-        target_sets, reps = (1 if lighter or recovering else sets), start_reps
+        target_sets = 1 if recovering else max(1, sets // 2) if lighter else sets
+        reps = start_reps
         load = None if key in WEIGHTED else 0
-        previous = [r for r in past if r["actuals"].get(key)]
-        if previous:
-            last = previous[-1]
+        if recent:
+            last = recent[-1]
             done = last["actuals"][key]
-            target_sets = min(target_sets, len(done))
+            set_limit = len(done)
+            if mode == "strength" and _completed_comfortably(last, key):
+                set_limit += 1
+                # Resume demonstrated sets after a light week. Recover from a
+                # partial session one set at a time as targets are met again.
+                if phases[last["date"]] == "deload":
+                    normal = next((row for row in reversed(recent)
+                                   if phases[row["date"]] == "strength"), None)
+                    if normal:
+                        set_limit = len(normal["actuals"][key])
+            target_sets = min(target_sets, set_limit)
             if key in WEIGHTED:
                 load = min(s["kg"] for s in done)
             last_min = min(s["reps"] for s in done)
             reps = min(reps, last_min) if lighter or recovering else min(max(1, last_min), 12)
             # Two consecutive comfortable completions of every prescribed set at
             # the same load qualify for one extra repetition. No automatic kg jump.
-            comparable = (not lighter and not recovering and len(previous) >= 2
-                          and all(r["status"] == "comfortable" and key in r["targets"]
-                                  and len(r["actuals"].get(key, [])) >= target_sets
-                                  and all(s["reps"] >= max(reps, r["targets"][key]["reps"]) and s["kg"] == load
-                                          for s in r["actuals"][key]) for r in previous[-2:]))
+            comparable = (mode == "strength" and len(recent) >= 2
+                          and all(_completed_comfortably(r, key) and len(r["actuals"][key]) >= target_sets
+                                  and all(s["reps"] >= reps and s["kg"] == load for s in r["actuals"][key])
+                                  for r in recent[-2:]))
             if comparable and reps >= 5:
                 reps = min(12, reps + 1)
         base["exercises"].append({"id": key, "name": EXERCISES[key][en], "sets": target_sets,
                                   "reps": reps, "kg": load})
+    # Render a logged date from its original prescription, including its estimated
+    # duration, in both the calendar and the coach.
+    logged = next((r for r in history if r["date"] == day.isoformat()), None)
+    if logged and logged["targets"]:
+        base["exercises"] = [{"id": k, "name": EXERCISES[k][en], **target}
+                             for k, target in logged["targets"].items() if k in EXERCISES]
     # Budget 3 minutes for the warm-up and 2.5 minutes per set including rest.
     working_minutes = 3 + (5 * sum(ex["sets"] for ex in base["exercises"]) + 1) // 2
     finish_walk = min(5, prefs.minutes - working_minutes) if profile.goal in {"lose", "recomp"} and not profile.maintenance_guard and not (lighter or recovering) else 0
@@ -233,13 +294,7 @@ def session_for_day(profile, day, *, db_path=None, lang="zh"):
     prefs = profile.training_for(day) or TrainingPreferences(weekdays=tuple(range(7)), since=profile.start)
     active = planned_days(profile, day, day, db_path=db_path)
     history = read_logs(prefs.since, day, db_path=db_path)
-    session = _session(profile.model_copy(update={"training": prefs}), day, active, history, lang)
-    # A library update must not silently discard exercises from an existing log.
-    logged = next((r for r in reversed(history) if r["date"] == day.isoformat()), None)
-    if logged and session["mode"] not in {"rest", "cardio"} and logged["targets"]:
-        session["exercises"] = [{"id": k, "name": EXERCISES[k][lang == "en"], **target}
-                                for k, target in logged["targets"].items() if k in EXERCISES]
-    return session
+    return _session(profile.model_copy(update={"training": prefs}), day, active, history, lang)
 
 
 def training_context(profile, today, *, db_path=None, lang="zh"):
