@@ -49,17 +49,16 @@ coach_entry(date.fromisoformat('{self.today}'), Path({str(self.db)!r}), True)
         self.assertEqual(planned_days(self.profile, self.today, tomorrow, db_path=self.db), {tomorrow})
         self.assertFalse(any(button.key == "mituan_confirm_move" for button in app.button))
 
-    def test_free_question_needs_team_access_and_is_consumed_once(self):
+    def test_public_free_question_is_answered_once_on_first_submission(self):
         app = self.app.run()
         choose_page(app, "coach")
-        with patch("photo_access.coach_api_key", return_value=""):
-            app.text_input(key="mituan_question").input("Describe my workout")
-            next(b for b in app.button if b.label == "Send").click().run()
-        self.assertEqual(app.session_state.mituan_state["pending"], "Describe my workout")
-        with patch("photo_access.coach_api_key", return_value="mock-only"), patch(
+        with patch("photo_access._cloud_secret", side_effect={"OPENAI_API_KEY": "mock-only"}.__getitem__), patch(
             "coach.ask_coach", return_value={"text": "Training answer"}
         ) as reader:
-            app.run()
+            app.text_input(key="mituan_question").input("Describe my workout")
+            next(b for b in app.button if b.label == "Send").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(reader.call_args.kwargs["api_key"], "mock-only")
             app.run()
             reader.assert_called_once()
             self.assertIsNone(app.session_state.mituan_state["pending"])

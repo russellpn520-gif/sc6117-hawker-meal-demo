@@ -213,8 +213,8 @@ def ask_coach(question, *, today, db_path=None, lang="zh", api_key="", quick=Non
     elif MEDICAL.search(question):
         calls = [NextStep(reason="medical")]
     elif not api_key or not str(question).strip() or len(question) > 600:
-        result["text"] = ("Use a quick action, or unlock team access and ask in up to 600 characters." if en
-                          else "可以先选快捷问题，也可以启用组员访问后输入 600 字以内的问题。")
+        result["text"] = ("Try a quick action, or send a question of up to 600 characters when free-text chat is available." if en
+                          else "可以先选快捷问题，或在自由提问可用时发送 600 字以内的问题。")
         return result
     else:
         try:
